@@ -83,6 +83,15 @@ def num_ref_for(order_number) -> str:
     return digits or "0"
 
 
+class BalanceError(Exception):
+    """El resto no se puede cobrar (sin anticipo pagado, ya pagado, sin saldo)."""
+
+
+def phone_digits(phone: Optional[str]) -> Optional[str]:
+    digits = "".join(ch for ch in (phone or "") if ch.isdigit())
+    return digits[-10:] if len(digits) >= 10 else None
+
+
 class Service:
     def __init__(self, store: ChargeStore, pey: PeyClient, shopify: ShopifyClient, shop: str,
                  expiration: int, clock=time.time):
@@ -115,6 +124,27 @@ class Service:
         balance = money(total) - deposit.amount
         return self.create_charge(deposit.order_id, deposit.order_name, deposit.order_name,
                                   Kind.BALANCE, balance)
+
+    def request_balance(self, order_id: str) -> Charge:
+        """Cobra el resto de una orden cuyo anticipo ya se pagó. Idempotente."""
+        charges = self.store.for_order(self.shop, order_id)
+        deposit = next((c for c in charges if c.kind == Kind.DEPOSIT and c.status == Status.PAID), None)
+        if deposit is None:
+            raise BalanceError("El anticipo de esta orden todavía no está pagado.")
+        now = int(self.clock())
+        for c in charges:
+            if c.kind != Kind.BALANCE:
+                continue
+            if c.status == Status.PAID:
+                raise BalanceError("El resto de esta orden ya está pagado.")
+            if c.status == Status.PENDING and c.expires_at > now:
+                return c  # ya hay un cobro vigente: no se duplica
+        summary = self.shopify.order_summary(order_id)
+        balance = money(summary["total"]) - deposit.amount
+        if balance <= 0:
+            raise BalanceError("Esta orden no tiene saldo pendiente.")
+        return self.create_charge(order_id, deposit.order_name, deposit.order_name, Kind.BALANCE,
+                                  balance, phone=phone_digits(summary.get("phone")))
 
     # ---- eventos de pey -------------------------------------------------
     def handle_pey_event(self, event: dict) -> Optional[Transition]:

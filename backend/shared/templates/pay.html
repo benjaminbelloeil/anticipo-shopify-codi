@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paga con CoDi</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  :root { color-scheme: light; --ink:#1a1a1a; --muted:#5c5f62; --line:#e3e3e3; --accent:#0b6e4f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background:#f6f6f7; color:var(--ink); display:flex; min-height:100vh; align-items:center; justify-content:center; }
+  main { background:#fff; border:1px solid var(--line); border-radius:16px; padding:32px 28px; width:min(420px, 92vw);
+         text-align:center; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .muted { color:var(--muted); font-size:14px; margin:0; }
+  .amount { font-size:34px; font-weight:700; margin:18px 0 6px; letter-spacing:-.5px; }
+  #qr { margin:18px auto; width:240px; height:240px; }
+  #qr svg { width:100%; height:100%; }
+  .steps { text-align:left; font-size:14px; color:var(--muted); padding-left:18px; margin:8px 0 0; line-height:1.6; }
+  .pill { display:inline-block; font-size:13px; padding:4px 10px; border-radius:999px; background:#f1f2f3; color:var(--muted); }
+  .ok { background:#e3f1ea; color:var(--accent); }
+  .bad { background:#fbeae5; color:#8e1f0b; }
+  .badge { font-size:12px; color:var(--muted); margin-top:20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Paga con CoDi</h1>
+  <p class="muted" id="order">Cargando cobro…</p>
+  <div class="amount" id="amount"></div>
+  <span class="pill" id="state">Esperando pago</span>
+  <div id="qr" aria-label="Código QR de cobro CoDi"></div>
+  <ol class="steps" id="steps">
+    <li>Abre la app de tu banco y entra a <b>CoDi</b>.</li>
+    <li>Escanea este código y confirma el pago.</li>
+    <li>Esta página se actualiza sola cuando llegue tu pago.</li>
+  </ol>
+  <p class="badge">Pago directo de banco a banco, sin comisión con tarjeta · CoDi® Banxico</p>
+</main>
+<script>
+const ID = "{{CHARGE_ID}}";
+const fmt = (n) => new Intl.NumberFormat("es-MX", {style: "currency", currency: "MXN"}).format(Number(n));
+let drawn = false;
+function render(c) {
+  const kind = {DEPOSIT: "Anticipo", BALANCE: "Resto del pedido", FULL: "Pago del pedido"}[c.kind] || "Pago";
+  document.getElementById("order").textContent = `${kind} · pedido ${c.orderName}`;
+  document.getElementById("amount").textContent = fmt(c.amount);
+  const state = document.getElementById("state");
+  const left = Math.max(0, Math.floor(c.expiresAt - Date.now() / 1000));
+  if (c.status === "PAID") {
+    state.textContent = "¡Pago recibido! Gracias"; state.className = "pill ok";
+    document.getElementById("qr").remove(); document.getElementById("steps").remove(); return true;
+  }
+  if (c.status === "EXPIRED" || c.status === "ON_HOLD") {
+    state.textContent = c.status === "EXPIRED" ? "Este cobro venció" : "Monto distinto: la tienda revisará tu pago";
+    state.className = "pill bad"; document.getElementById("qr").innerHTML = ""; return true;
+  }
+  state.textContent = `Esperando pago · vence en ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  if (!drawn && c.qrString) {
+    const qr = qrcode(0, "M"); qr.addData(c.qrString); qr.make();
+    document.getElementById("qr").innerHTML = qr.createSvgTag({scalable: true, margin: 2});
+    drawn = true;
+  }
+  return false;
+}
+async function poll() {
+  try {
+    const res = await fetch(`${ID}?format=json`);
+    if (res.ok && render(await res.json())) return;
+  } catch (e) {}
+  setTimeout(poll, 3000);
+}
+poll();
+</script>
+</body>
+</html>

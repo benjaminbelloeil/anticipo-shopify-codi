@@ -75,3 +75,22 @@ Si el anticipo cubre todo el total, se cobra el total.
 
 - **Anticipos:** registrar un pago parcial con `orderCreateManualPayment` y `amount` requiere Shopify Plus. En otras tiendas la orden recibe la etiqueta `anticipo-pagado` y el anticipo queda registrado en DynamoDB.
 - pey no envía eventos de vencimiento, así que la Lambda `sweeper` vence los cobros por su cuenta y consulta `GET /transaction/api-key` para recuperar pagos cuyo webhook se perdió. Cada cobro lleva `chargeId` en `metadata` para relacionarlo.
+
+
+## Cobrar el resto de un anticipo
+
+En la página del pedido (admin de Shopify) aparece el bloque **Cobros CoDi**. Cuando el anticipo está pagado,
+el botón **Cobrar resto por CoDi** crea el cobro del saldo: se envía la solicitud al celular del cliente (si tiene
+CoDi) y se genera un link de pago público (`/pay/{id}`) con el QR para compartir por WhatsApp o correo.
+Al pagarse, la orden queda como pagada.
+
+| Ruta | Uso |
+|---|---|
+| `GET /admin/app` | Inicio de la app dentro del admin (cobros recientes, ahorro en comisiones) |
+| `GET /admin/charges`, `GET /admin/order?id=`, `POST /admin/balance` | API del comercio, con session token de Shopify |
+| `GET /pay/{id}` | Página pública de pago con QR (`?format=json` para su estado) |
+
+## Productos de demo
+
+`docs/demo-products.csv` se importa en Productos → Importar. Incluye piezas hechas a pedido con distintas
+etiquetas de anticipo y un producto de demo de $0.02 para probar con dinero real.

@@ -25,9 +25,13 @@ class FakeShopify:
     def __init__(self, tags=None):
         self.calls = []
         self.tags = tags or [set()]
+        self.total = Decimal("1000.00")
 
     def product_tags(self, order_id):
         return self.tags
+
+    def order_summary(self, order_id):
+        return {"name": "#1001", "total": self.total, "outstanding": self.total, "phone": "+52 55 1234 5678"}
 
     def mark_paid(self, order_id):
         self.calls.append(("mark_paid", order_id))

@@ -66,8 +66,14 @@ function CodiPayment() {
 
   const current = charges.find((c) => c.status === 'PENDING') || charges[charges.length - 1];
   const deposit = charges.find((c) => c.kind === 'DEPOSIT');
+  const heading =
+    current.status === 'PAID'
+      ? '¡Pago recibido!'
+      : current.status === 'PENDING'
+        ? 'Falta un paso: paga con CoDi'
+        : 'Estado de tu pago CoDi';
   return (
-    <s-section heading="Paga con CoDi, sin comisión">
+    <s-section heading={heading}>
       <s-stack gap="base">
         {deposit && <DepositSummary deposit={deposit} />}
         <ChargeView charge={current} />
@@ -90,7 +96,11 @@ function DepositSummary({deposit}) {
 function ChargeView({charge}) {
   const countdown = useCountdown(charge.expiresAt);
   if (charge.status === 'PAID') {
-    return <s-banner tone="success" heading={`Pagado: ${money(charge.amount)}`} />;
+    return (
+      <s-banner tone="success" heading={`Pagaste ${money(charge.amount)} con CoDi`}>
+        <s-text>Tu pedido ya está confirmado. Te avisaremos por correo cuando lo enviemos.</s-text>
+      </s-banner>
+    );
   }
   if (charge.status === 'EXPIRED') {
     return <s-banner tone="critical" heading="El cobro venció. Tu pedido fue cancelado." />;
@@ -100,10 +110,12 @@ function ChargeView({charge}) {
   }
   return (
     <s-stack gap="base">
-      <s-text type="strong">{money(charge.amount)}</s-text>
+      <s-banner tone="warning" heading={`Tu pedido está apartado hasta que pagues ${money(charge.amount)}`}>
+        <s-text>Tienes {countdown} min para pagar. Si no se recibe el pago, el pedido se cancela solo.</s-text>
+      </s-banner>
       <s-text>
-        Escanea el código con la app de tu banco. Si pagas desde tu celular, revisa tu app bancaria:
-        te enviamos una solicitud de cobro.
+        1. Abre la app de tu banco y entra a CoDi. 2. Escanea este código. 3. Confirma el pago: esta página se
+        actualiza sola. Si tu celular tiene CoDi activado, también te llegó la solicitud a tu app bancaria.
       </s-text>
       {charge.qrString && (
         <s-qr-code content={charge.qrString} accessibilityLabel="Código QR de cobro CoDi" />
@@ -113,7 +125,7 @@ function ChargeView({charge}) {
           Pagar con link
         </s-button>
       )}
-      <s-text color="subdued">Esperando tu pago · vence en {countdown}</s-text>
+      <s-text color="subdued">Esperando tu pago… · pago directo de banco a banco, sin comisión</s-text>
     </s-stack>
   );
 }

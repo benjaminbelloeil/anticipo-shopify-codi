@@ -75,6 +75,7 @@ class AnticipoStack(Stack):
         sweeper = fn("sweeper")
         status = fn("status")
         admin = fn("admin")
+        pay = fn("pay")
 
         api = apigw.RestApi(
             self,
@@ -82,7 +83,8 @@ class AnticipoStack(Stack):
             rest_api_name="anticipo-api",
             deploy_options=apigw.StageOptions(throttling_rate_limit=20, throttling_burst_limit=40),
             default_cors_preflight_options=apigw.CorsOptions(
-                allow_origins=apigw.Cors.ALL_ORIGINS, allow_methods=["GET"]),
+                allow_origins=apigw.Cors.ALL_ORIGINS, allow_methods=["GET", "POST"],
+                allow_headers=["Authorization", "Content-Type"]),
         )
         api.root.add_resource("shopify").add_resource("orders-create").add_method(
             "POST", apigw.LambdaIntegration(create_charge))
@@ -90,6 +92,7 @@ class AnticipoStack(Stack):
             "POST", apigw.LambdaIntegration(pey_webhook))
         api.root.add_resource("status").add_method("GET", apigw.LambdaIntegration(status))
         api.root.add_resource("admin").add_proxy(default_integration=apigw.LambdaIntegration(admin))
+        api.root.add_resource("pay").add_resource("{id}").add_method("GET", apigw.LambdaIntegration(pay))
 
         events.Rule(
             self,

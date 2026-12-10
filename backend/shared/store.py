@@ -46,6 +46,19 @@ class ChargeStore:
                                  ExpressionAttributeValues={":o": f"ORDER#{shop}#{order_id}"})
         return [Charge.from_item(i) for i in page.get("Items", [])]
 
+    def recent(self, limit: int = 25) -> List[Charge]:
+        """Cobros más recientes (scan acotado; suficiente para una tienda pequeña)."""
+        items, kwargs = [], {"FilterExpression": "begins_with(pk, :p)",
+                             "ExpressionAttributeValues": {":p": "CHARGE#"}}
+        while True:
+            page = self._table.scan(**kwargs)
+            items.extend(page.get("Items", []))
+            if "LastEvaluatedKey" not in page or len(items) >= 500:
+                break
+            kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+        charges = [Charge.from_item(i) for i in items]
+        return sorted(charges, key=lambda c: c.expires_at, reverse=True)[:limit]
+
     def claim_event(self, event_id: str, ttl_days: int = 7) -> bool:
         """Registra un evento una sola vez. False si ya se había procesado."""
         from botocore.exceptions import ClientError
@@ -84,6 +97,9 @@ class MemoryStore(ChargeStore):
 
     def for_order(self, shop: str, order_id: str) -> List[Charge]:
         return [self.get(k) for k, c in self.charges.items() if c.shop == shop and c.order_id == order_id]
+
+    def recent(self, limit: int = 25) -> List[Charge]:
+        return sorted((self.get(k) for k in self.charges), key=lambda c: c.expires_at, reverse=True)[:limit]
 
     def claim_event(self, event_id: str, ttl_days: int = 7) -> bool:
         if event_id in self.events:

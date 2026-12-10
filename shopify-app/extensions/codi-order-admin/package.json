@@ -1,0 +1,10 @@
+{
+  "name": "codi-order-admin",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "@preact/signals": "^2.0.0",
+    "@shopify/ui-extensions": "~2026.10.0",
+    "preact": "^10.26.0"
+  }
+}

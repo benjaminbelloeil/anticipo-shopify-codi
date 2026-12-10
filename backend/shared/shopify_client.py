@@ -78,6 +78,25 @@ class ShopifyClient:
         nodes = data["order"]["lineItems"]["nodes"]
         return [set((n.get("product") or {}).get("tags") or []) for n in nodes]
 
+    def order_summary(self, order_id: str) -> dict:
+        """Total actual, saldo pendiente y teléfono del cliente."""
+        data = self.graphql(
+            "query($id: ID!) { order(id: $id) { name phone"
+            " currentTotalPriceSet { shopMoney { amount } }"
+            " totalOutstandingSet { shopMoney { amount } }"
+            " billingAddress { phone } shippingAddress { phone } customer { phone } } }",
+            {"id": order_id},
+        )
+        o = data["order"] or {}
+        phone = (o.get("phone") or (o.get("billingAddress") or {}).get("phone")
+                 or (o.get("shippingAddress") or {}).get("phone") or (o.get("customer") or {}).get("phone"))
+        return {
+            "name": o.get("name", ""),
+            "total": Decimal(str(o["currentTotalPriceSet"]["shopMoney"]["amount"])),
+            "outstanding": Decimal(str(o["totalOutstandingSet"]["shopMoney"]["amount"])),
+            "phone": phone,
+        }
+
     def mark_paid(self, order_id: str) -> None:
         data = self.graphql(
             "mutation($input: OrderMarkAsPaidInput!) { orderMarkAsPaid(input: $input) {"

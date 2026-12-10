@@ -2,7 +2,7 @@
 
 client_id = "48a5dcacfb88ea932be95e88eaef9d67"
 name = "Anticipo CoDi"
-application_url = "https://shopify.dev/apps/default-app-home"
+application_url = "https://xkos7184oe.execute-api.us-east-2.amazonaws.com/prod/admin/app"
 embedded = true
 
 [webhooks]
@@ -17,7 +17,7 @@ api_version = "2027-01"
 scopes = "read_orders,read_products,write_orders"
 
 [auth]
-redirect_urls = [ "https://shopify.dev/apps/default-app-home/api/auth" ]
+redirect_urls = [ "https://xkos7184oe.execute-api.us-east-2.amazonaws.com/prod/admin/app" ]
 
 [build]
 automatically_update_urls_on_dev = true

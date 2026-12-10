@@ -1,0 +1,10 @@
+api_version = "2026-10"
+
+[[extensions]]
+type = "ui_extension"
+name = "Cobros CoDi"
+handle = "codi-order-admin"
+
+[[extensions.targeting]]
+target = "admin.order-details.block.render"
+module = "./src/OrderBlock.jsx"
