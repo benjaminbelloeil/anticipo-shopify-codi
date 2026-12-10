@@ -62,3 +62,10 @@ def test_item_round_trip():
     c = charge()
     apply_payment(c, Decimal("500"), 50)
     assert Charge.from_item(c.to_item()) == c
+
+
+def test_charge_item_has_retention_ttl():
+    from shared.charges import RETENTION_DAYS
+    c = charge(expires_at=1_000)
+    assert c.to_item()["ttl"] == 1_000 + RETENTION_DAYS * 86400
+    assert "ttl" not in Charge.from_item(c.to_item()).__dict__

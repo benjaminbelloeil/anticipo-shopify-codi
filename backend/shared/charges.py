@@ -7,6 +7,9 @@ from typing import List, Optional
 CENT = Decimal("0.01")
 
 
+RETENTION_DAYS = 90
+
+
 class Kind(str, Enum):
     FULL = "FULL"          # pago total de la orden
     DEPOSIT = "DEPOSIT"    # anticipo al ordenar
@@ -53,6 +56,8 @@ class Charge:
         item["amount"] = str(self.amount)
         if self.paid_amount is not None:
             item["paid_amount"] = str(self.paid_amount)
+        # DynamoDB borra el registro 90 días después de que vence el cobro.
+        item["ttl"] = int(self.expires_at) + RETENTION_DAYS * 86400
         return item
 
     @classmethod
