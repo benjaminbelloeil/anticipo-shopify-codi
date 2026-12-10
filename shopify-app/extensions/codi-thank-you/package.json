@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "dependencies": {
     "@shopify/ui-extensions": "~2026.10.0",
-    "preact": "^10.26.0"
+    "preact": "^10.26.0",
+    "@preact/signals": "^2.0.0"
   }
 }
