@@ -61,6 +61,16 @@ Los secretos son parámetros `NoEcho` de CloudFormation; nunca van en el código
 | `POST /pey/webhook` | Webhook de pey (configúralo en portal.pey.mx/developers) |
 | `GET /status?order=<id>` | Estado del cobro para la página de agradecimiento |
 
+## Anticipos por etiqueta de producto
+
+| Etiqueta | Anticipo al ordenar |
+| --- | --- |
+| `anticipo` | Porcentaje por defecto de la tienda (`DEPOSIT_PERCENT`, 50) |
+| `anticipo-30pct` | 30% del total |
+| `anticipo-500` | $500 MXN fijos por pieza; el resto se cobra cuando se conoce el precio final |
+
+Si el anticipo cubre todo el total, se cobra el total.
+
 ## Notas
 
 - **Anticipos:** registrar un pago parcial con `orderCreateManualPayment` y `amount` requiere Shopify Plus. En otras tiendas la orden recibe la etiqueta `anticipo-pagado` y el anticipo queda registrado en DynamoDB.

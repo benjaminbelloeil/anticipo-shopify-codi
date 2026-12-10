@@ -95,3 +95,19 @@ def test_sweep_expires_and_restocks_unpaid_order():
     assert results[0].charge.status == Status.EXPIRED
     assert svc.shopify.calls == [("cancel", ORDER)]
     assert svc.sweep() == []          # ya no está pendiente
+
+
+def test_flat_deposit_tag():
+    assert plan_amounts(Decimal("2800"), [{"anticipo-500"}], "anticipo", 50) == [(Kind.DEPOSIT, Decimal("500.00"))]
+
+
+def test_flat_deposits_add_up_per_line_and_custom_percent():
+    assert plan_amounts(Decimal("3000"), [{"anticipo-500"}, {"anticipo-500"}], "anticipo", 50) == \
+        [(Kind.DEPOSIT, Decimal("1000.00"))]
+    assert plan_amounts(Decimal("1000"), [{"Anticipo-30pct"}], "anticipo", 50) == [(Kind.DEPOSIT, Decimal("300.00"))]
+
+
+def test_deposit_covering_whole_total_charges_full_and_bad_tags_ignored():
+    assert plan_amounts(Decimal("400"), [{"anticipo-500"}], "anticipo", 50) == [(Kind.FULL, Decimal("400.00"))]
+    assert plan_amounts(Decimal("400"), [{"anticipo-abc"}, {"anticipos"}], "anticipo", 50) == \
+        [(Kind.FULL, Decimal("400.00"))]

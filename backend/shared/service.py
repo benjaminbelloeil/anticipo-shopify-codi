@@ -17,12 +17,52 @@ def is_codi_order(order: dict) -> bool:
     return any(CODI_GATEWAY_HINT in (n or "").lower() for n in names)
 
 
+def deposit_rule(tags: set, deposit_tag: str, default_percent: int) -> Optional[tuple]:
+    """Lee la regla de anticipo de las etiquetas de un producto.
+
+    `anticipo`        -> porcentaje por defecto de la tienda
+    `anticipo-30pct`  -> 30% del total
+    `anticipo-500`    -> monto fijo de $500 MXN
+    """
+    best = None
+    for tag in tags:
+        t = tag.strip().lower()
+        if t == deposit_tag:
+            rule = ("pct", Decimal(default_percent))
+        elif t.startswith(deposit_tag + "-"):
+            value = t[len(deposit_tag) + 1:]
+            try:
+                rule = ("pct", Decimal(value[:-3])) if value.endswith("pct") else ("flat", Decimal(value))
+            except ArithmeticError:
+                continue
+        else:
+            continue
+        best = best or rule
+    return best
+
+
 def plan_amounts(total: Decimal, line_tags: Iterable[set], deposit_tag: str, percent: int) -> List[tuple]:
-    """Devuelve [(Kind, monto)] del primer cobro. Con anticipo, solo el DEPOSIT se cobra al ordenar."""
-    if any(deposit_tag in tags for tags in line_tags):
-        deposit, _balance = split_deposit(total, percent)
-        return [(Kind.DEPOSIT, deposit)]
-    return [(Kind.FULL, money(total))]
+    """Devuelve [(Kind, monto)] del primer cobro. Con anticipo, solo el DEPOSIT se cobra al ordenar.
+
+    Si varias líneas piden anticipo, se usa la primera regla encontrada. Un monto fijo se
+    suma por cada línea que lo pide. Si el anticipo cubre todo el total, se cobra completo.
+    """
+    total = money(total)
+    flat, pct = Decimal(0), None
+    for tags in line_tags:
+        rule = deposit_rule(tags, deposit_tag, percent)
+        if rule is None:
+            continue
+        if rule[0] == "flat":
+            flat += rule[1]
+        elif pct is None:
+            pct = int(rule[1])
+    if flat == 0 and pct is None:
+        return [(Kind.FULL, total)]
+    deposit = money(flat) if flat else split_deposit(total, pct)[0]
+    if deposit <= 0 or deposit >= total:
+        return [(Kind.FULL, total)]
+    return [(Kind.DEPOSIT, deposit)]
 
 
 def concept_for(order_name: str, kind: Kind) -> str:
