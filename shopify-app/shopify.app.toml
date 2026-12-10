@@ -1,0 +1,23 @@
+# Configuración de la app Anticipo. `shopify app config link` llena client_id.
+client_id = ""
+name = "Anticipo CoDi"
+application_url = "https://REPLACE_WITH_API_URL/admin/"
+embedded = true
+
+[access_scopes]
+# write_orders: marcar pagado, registrar anticipos, cancelar. read_products: leer etiquetas de anticipo.
+scopes = "write_orders,read_orders,read_products"
+
+[auth]
+redirect_urls = ["https://REPLACE_WITH_API_URL/admin/auth/callback"]
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  topics = ["orders/create"]
+  uri = "https://REPLACE_WITH_API_URL/shopify/orders-create"
+
+[build]
+automatically_update_urls_on_dev = false
+include_config_on_deploy = true

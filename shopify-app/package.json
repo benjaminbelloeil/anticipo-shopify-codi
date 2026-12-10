@@ -1,0 +1,9 @@
+{
+  "name": "anticipo-shopify-app",
+  "private": true,
+  "scripts": {
+    "dev": "shopify app dev",
+    "deploy": "shopify app deploy"
+  },
+  "workspaces": ["extensions/*"]
+}

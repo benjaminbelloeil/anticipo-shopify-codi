@@ -1,0 +1,116 @@
+import '@shopify/ui-extensions/preact';
+import {render} from 'preact';
+import {useEffect, useState} from 'preact/hooks';
+
+export default function extension() {
+  render(<CodiPayment />, document.body);
+}
+
+const POLL_MS = 3000;
+
+function money(amount) {
+  return new Intl.NumberFormat('es-MX', {style: 'currency', currency: 'MXN'}).format(Number(amount));
+}
+
+function useCharges(apiUrl, orderId) {
+  const [charges, setCharges] = useState(null);
+  useEffect(() => {
+    if (!apiUrl || !orderId) return undefined;
+    let stop = false;
+    let timer;
+    async function poll() {
+      try {
+        const base = apiUrl.endsWith('/') ? apiUrl : `${apiUrl}/`;
+        const res = await fetch(`${base}status?order=${encodeURIComponent(orderId)}`);
+        if (res.ok) setCharges((await res.json()).charges);
+      } catch (err) {
+        // Red intermitente: se reintenta en el siguiente ciclo.
+      }
+      if (!stop) timer = setTimeout(poll, POLL_MS);
+    }
+    poll();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [apiUrl, orderId]);
+  return charges;
+}
+
+function useCountdown(expiresAt) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(0, Math.floor(expiresAt - now / 1000));
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+}
+
+function CodiPayment() {
+  const apiUrl = shopify.settings.value.api_url;
+  const orderId = shopify.orderConfirmation.value?.order?.id;
+  const charges = useCharges(apiUrl, orderId);
+
+  if (!apiUrl || !orderId) return null;
+  if (charges === null) {
+    return <s-banner tone="info" heading="Preparando tu cobro CoDi…" />;
+  }
+  if (charges.length === 0) {
+    // Orden pagada con otro método, o el cobro aún se está creando.
+    return null;
+  }
+
+  const current = charges.find((c) => c.status === 'PENDING') || charges[charges.length - 1];
+  const deposit = charges.find((c) => c.kind === 'DEPOSIT');
+  return (
+    <s-section heading="Paga con CoDi, sin comisión">
+      <s-stack gap="base">
+        {deposit && <DepositSummary deposit={deposit} />}
+        <ChargeView charge={current} />
+      </s-stack>
+    </s-section>
+  );
+}
+
+function DepositSummary({deposit}) {
+  const paid = deposit.status === 'PAID';
+  return (
+    <s-text>
+      {paid
+        ? `Anticipo pagado: ${money(deposit.amount)}. El resto se cobra antes del envío.`
+        : `Anticipo a pagar hoy: ${money(deposit.amount)}. El resto se cobra antes del envío.`}
+    </s-text>
+  );
+}
+
+function ChargeView({charge}) {
+  const countdown = useCountdown(charge.expiresAt);
+  if (charge.status === 'PAID') {
+    return <s-banner tone="success" heading={`Pagado: ${money(charge.amount)}`} />;
+  }
+  if (charge.status === 'EXPIRED') {
+    return <s-banner tone="critical" heading="El cobro venció. Tu pedido fue cancelado." />;
+  }
+  if (charge.status === 'ON_HOLD') {
+    return <s-banner tone="warning" heading="Recibimos un monto distinto. La tienda revisará tu pago." />;
+  }
+  return (
+    <s-stack gap="base">
+      <s-text type="strong">{money(charge.amount)}</s-text>
+      <s-text>
+        Escanea el código con la app de tu banco. Si pagas desde tu celular, revisa tu app bancaria:
+        te enviamos una solicitud de cobro.
+      </s-text>
+      {charge.qrString && (
+        <s-qr-code content={charge.qrString} accessibilityLabel="Código QR de cobro CoDi" />
+      )}
+      {charge.paymentLink && (
+        <s-button href={charge.paymentLink} variant="secondary">
+          Pagar con link
+        </s-button>
+      )}
+      <s-text color="subdued">Esperando tu pago · vence en {countdown}</s-text>
+    </s-stack>
+  );
+}
