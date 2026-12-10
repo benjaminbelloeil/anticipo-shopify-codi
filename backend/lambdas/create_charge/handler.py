@@ -36,13 +36,19 @@ def handler(event, context, service=None, settings=None):
 
     svc = service or build_service(s)
     webhook_id = headers.get("x-shopify-webhook-id") or f"order-{order.get('id')}"
-    if not svc.store.claim_event(f"shopify:{webhook_id}"):
+    event_id = f"shopify:{webhook_id}"
+    if not svc.store.claim_event(event_id):
         return respond(200, {"duplicate": True})
 
     order_id = order.get("admin_graphql_api_id") or f"gid://shopify/Order/{order['id']}"
-    tags = svc.shopify.product_tags(order_id)
-    (kind, amount), = plan_amounts(Decimal(str(order["total_price"])), tags, s.deposit_tag, s.deposit_percent)
-    charge = svc.create_charge(order_id, order.get("name", ""), order.get("order_number", order.get("id")),
-                               kind, amount, phone=phone_from(order))
+    try:
+        tags = svc.shopify.product_tags(order_id)
+        (kind, amount), = plan_amounts(Decimal(str(order["total_price"])), tags, s.deposit_tag, s.deposit_percent)
+        charge = svc.create_charge(order_id, order.get("name", ""), order.get("order_number", order.get("id")),
+                                   kind, amount, phone=phone_from(order))
+    except Exception:
+        # Si falla, Shopify reintenta con el mismo webhook id: liberar para no tratarlo como duplicado.
+        svc.store.release_event(event_id)
+        raise
     log.info("cobro %s creado para %s (%s %s)", charge.charge_id, charge.order_name, kind.value, amount)
     return respond(200, {"chargeId": charge.charge_id})

@@ -76,3 +76,19 @@ def test_non_codi_orders_and_duplicate_webhooks_skipped():
 def test_bad_pey_signature_rejected():
     resp = pey_webhook.handler({"body": "{}", "headers": {}}, None, service=make_service(), settings=SETTINGS)
     assert resp["statusCode"] == 401
+
+
+def test_failed_charge_releases_claim_so_shopify_retry_works():
+    import pytest
+    svc = make_service()
+    real_qr = svc.pey.create_qr
+
+    def boom(*a, **k):
+        raise RuntimeError("pey caído")
+    svc.pey.create_qr = boom
+    with pytest.raises(RuntimeError):
+        create_charge.handler(shopify_event(ORDER, "w7"), None, service=svc, settings=SETTINGS)
+
+    svc.pey.create_qr = real_qr
+    resp = create_charge.handler(shopify_event(ORDER, "w7"), None, service=svc, settings=SETTINGS)
+    assert "chargeId" in json.loads(resp["body"])

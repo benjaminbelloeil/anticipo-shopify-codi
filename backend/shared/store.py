@@ -60,6 +60,10 @@ class ChargeStore:
                 return False
             raise
 
+    def release_event(self, event_id: str) -> None:
+        """Libera un evento reclamado cuyo procesamiento falló, para que el reintento corra."""
+        self._table.delete_item(Key={"pk": f"EVENT#{event_id}", "sk": "META"})
+
 
 class MemoryStore(ChargeStore):
     """Implementación en memoria para pruebas."""
@@ -86,3 +90,6 @@ class MemoryStore(ChargeStore):
             return False
         self.events.add(event_id)
         return True
+
+    def release_event(self, event_id: str) -> None:
+        self.events.discard(event_id)
