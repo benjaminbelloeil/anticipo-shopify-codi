@@ -111,3 +111,17 @@ def test_deposit_covering_whole_total_charges_full_and_bad_tags_ignored():
     assert plan_amounts(Decimal("400"), [{"anticipo-500"}], "anticipo", 50) == [(Kind.FULL, Decimal("400.00"))]
     assert plan_amounts(Decimal("400"), [{"anticipo-abc"}, {"anticipos"}], "anticipo", 50) == \
         [(Kind.FULL, Decimal("400.00"))]
+
+
+def test_push_failure_keeps_charge_with_qr():
+    from fakes import make_service
+    from shared.charges import Kind
+    from shared.pey_client import PeyError
+    svc = make_service()
+
+    def no_codi(*a, **k):
+        raise PeyError(400, {"error": {"message": "El teléfono no está registrado en Banxico."}})
+    svc.pey.create_push = no_codi
+    charge = svc.create_charge("gid://shopify/Order/1", "#1003", 1003, Kind.FULL, Decimal("0.01"), phone="8126409231")
+    assert charge.qr_string and charge.pey_transaction_id is None
+    assert svc.store.get(charge.charge_id) is not None

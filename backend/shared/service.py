@@ -5,7 +5,9 @@ from decimal import Decimal
 from typing import Iterable, List, Optional
 
 from .charges import Action, Charge, Kind, Status, Transition, apply_expiry, apply_payment, money, split_deposit
-from .pey_client import PeyClient
+import logging
+
+from .pey_client import PeyClient, PeyError
 from .shopify_client import TAG_BALANCE_EXPIRED, TAG_ON_HOLD, ShopifyClient
 from .store import ChargeStore
 
@@ -94,8 +96,12 @@ class Service:
         qr = self.pey.create_qr(charge.amount, concept, self.expiration, ref, metadata)
         charge.pey_qr_id, charge.qr_string = qr.get("id"), qr.get("qrString")
         if phone:
-            pn = self.pey.create_push(charge.amount, phone, concept, self.expiration, ref, metadata)
-            charge.pey_transaction_id = pn.get("transactionId")
+            # La notificación push es opcional: si el teléfono no tiene CoDi, el cliente paga con el QR.
+            try:
+                pn = self.pey.create_push(charge.amount, phone, concept, self.expiration, ref, metadata)
+                charge.pey_transaction_id = pn.get("transactionId")
+            except PeyError as err:
+                logging.getLogger().warning("push CoDi no enviado para %s, queda el QR: %s", order_name, err)
         self.store.put(charge)
         return charge
 
