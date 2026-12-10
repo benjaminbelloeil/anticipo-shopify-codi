@@ -1,1 +1,7 @@
-{}
+{
+  "title": "Paga con CoDi",
+  "scan": "Escanea el código con la app de tu banco",
+  "paid": "Pago recibido. ¡Gracias!",
+  "expired": "El cobro venció",
+  "on_hold": "Recibimos un monto distinto; la tienda revisará tu pago"
+}
