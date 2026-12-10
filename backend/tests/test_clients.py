@@ -53,3 +53,29 @@ def test_shopify_user_errors_raise():
     rec = Recorder(Response(200, {"data": {"orderMarkAsPaid": {"userErrors": [{"message": "nope"}]}}}))
     with pytest.raises(Exception, match="nope"):
         ShopifyClient("d", "t", transport=rec).mark_paid("gid://shopify/Order/1")
+
+
+def test_client_credentials_token_is_cached_and_refreshed():
+    from shared.shopify_client import ClientCredentialsToken
+    now = [1000.0]
+    rec = Recorder(Response(200, {"access_token": "t1", "expires_in": 86399}),
+                   Response(200, {"access_token": "t2", "expires_in": 86399}))
+    sent = []
+
+    def transport(method, url, headers, data):
+        sent.append((url, headers["Content-Type"], data.decode()))
+        return rec.responses.pop(0)
+
+    tok = ClientCredentialsToken("demo.myshopify.com", "cid", "sec", transport=transport, clock=lambda: now[0])
+    assert tok() == "t1" and tok() == "t1"
+    assert sent[0][0] == "https://demo.myshopify.com/admin/oauth/access_token"
+    assert "grant_type=client_credentials" in sent[0][2] and "client_id=cid" in sent[0][2]
+    now[0] += 86399 - 200
+    assert tok() == "t2"
+
+
+def test_client_credentials_error_raises():
+    from shared.shopify_client import ClientCredentialsToken, ShopifyError
+    tok = ClientCredentialsToken("d", "c", "s", transport=lambda *a: Response(400, {"error": "shop_not_permitted"}))
+    with pytest.raises(ShopifyError, match="shop_not_permitted"):
+        tok()

@@ -49,11 +49,11 @@ cdk deploy \
   --parameters PeyApiKey=... \
   --parameters PeyWebhookSecret=whsec_... \
   --parameters ShopifyApiSecret=... \
-  --parameters ShopifyAccessToken=shpat_... \
+  --parameters ShopifyClientId=... \
   --parameters ShopifyShop=mi-tienda.myshopify.com
 ```
 
-Los secretos son parámetros `NoEcho` de CloudFormation; nunca van en el código. La salida `ApiUrl` da las rutas:
+El token de Admin API se obtiene solo con el *client credentials grant* (la app y la tienda deben estar en la misma organización) y se renueva cada 24 h. Los secretos son parámetros `NoEcho` de CloudFormation; nunca van en el código. La salida `ApiUrl` da las rutas:
 
 | Ruta | Uso |
 | --- | --- |

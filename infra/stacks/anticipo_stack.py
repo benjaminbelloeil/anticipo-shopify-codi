@@ -25,8 +25,9 @@ class AnticipoStack(Stack):
         env = {
             "PEY_API_KEY": secret("PeyApiKey", "API key de pey"),
             "PEY_WEBHOOK_SECRET": secret("PeyWebhookSecret", "Secreto del webhook de pey (whsec_...)"),
-            "SHOPIFY_API_SECRET": secret("ShopifyApiSecret", "Secreto de la app de Shopify"),
-            "SHOPIFY_ACCESS_TOKEN": secret("ShopifyAccessToken", "Token de Admin API de la tienda"),
+            "SHOPIFY_API_SECRET": secret("ShopifyApiSecret", "Client secret de la app (Dev Dashboard)"),
+            "SHOPIFY_CLIENT_ID": CfnParameter(self, "ShopifyClientId", type="String",
+                                              description="Client ID de la app (Dev Dashboard)").value_as_string,
             "SHOPIFY_SHOP": CfnParameter(self, "ShopifyShop", type="String",
                                          description="Dominio de la tienda, p. ej. mi-tienda.myshopify.com").value_as_string,
         }

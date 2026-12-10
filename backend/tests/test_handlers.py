@@ -13,7 +13,7 @@ from lambdas.create_charge import handler as create_charge
 from lambdas.pey_webhook import handler as pey_webhook
 from lambdas.status import handler as status
 
-SETTINGS = Settings("t", "k", SECRET, "https://api.pey.mx", "shpss", "demo.myshopify.com", "tok", 1800, "anticipo", 50)
+SETTINGS = Settings("t", "k", SECRET, "https://api.pey.mx", "shpss", "demo.myshopify.com", "client-id", 1800, "anticipo", 50)
 
 
 def shopify_event(order, webhook_id="w1"):

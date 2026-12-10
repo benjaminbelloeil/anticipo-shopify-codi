@@ -1,7 +1,9 @@
 """Llamadas al Admin GraphQL API de Shopify."""
 import json
+import time
+import urllib.parse
 from decimal import Decimal
-from typing import List
+from typing import Callable, List, Optional, Union
 
 from .http import Transport, urllib_transport
 
@@ -17,16 +19,44 @@ class ShopifyError(Exception):
     pass
 
 
+class ClientCredentialsToken:
+    """Token de Admin API por client credentials grant (app y tienda en la misma organización).
+
+    Shopify emite tokens de 24 h; se guardan en memoria y se renuevan 5 minutos antes de vencer.
+    """
+
+    def __init__(self, shop: str, client_id: str, client_secret: str,
+                 transport: Transport = urllib_transport, clock: Callable[[], float] = time.time):
+        self._url = f"https://{shop}/admin/oauth/access_token"
+        self._form = urllib.parse.urlencode({
+            "grant_type": "client_credentials", "client_id": client_id, "client_secret": client_secret,
+        }).encode()
+        self._send, self._clock = transport, clock
+        self._token: Optional[str] = None
+        self._expires = 0.0
+
+    def __call__(self) -> str:
+        if self._token is None or self._clock() > self._expires - 300:
+            resp = self._send("POST", self._url, {
+                "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
+            }, self._form)
+            if resp.status >= 400 or "access_token" not in resp.body:
+                raise ShopifyError(f"no se pudo obtener token de Shopify ({resp.status}): {resp.body}")
+            self._token = resp.body["access_token"]
+            self._expires = self._clock() + int(resp.body.get("expires_in", 86399))
+        return self._token
+
+
 class ShopifyClient:
-    def __init__(self, shop: str, access_token: str, transport: Transport = urllib_transport):
+    def __init__(self, shop: str, token: Union[str, Callable[[], str]], transport: Transport = urllib_transport):
         self._url = f"https://{shop}/admin/api/{API_VERSION}/graphql.json"
-        self._token = access_token
+        self._token = token if callable(token) else (lambda: token)
         self._send = transport
 
     def graphql(self, query: str, variables: dict) -> dict:
         resp = self._send("POST", self._url, {
             "Content-Type": "application/json",
-            "X-Shopify-Access-Token": self._token,
+            "X-Shopify-Access-Token": self._token(),
         }, json.dumps({"query": query, "variables": variables}).encode())
         if resp.status >= 400 or resp.body.get("errors"):
             raise ShopifyError(f"Shopify {resp.status}: {resp.body.get('errors') or resp.body}")
