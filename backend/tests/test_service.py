@@ -1,0 +1,97 @@
+from decimal import Decimal
+
+from shared.charges import Kind, Status
+from shared.service import is_codi_order, num_ref_for, plan_amounts
+
+from fakes import Clock, make_service
+
+ORDER = "gid://shopify/Order/42"
+
+
+def paid_event(charge, amount=None, tx="tx-9"):
+    return {"type": "codi.qr.payment_received", "amount": float(amount or charge.amount),
+            "metadata": {"chargeId": charge.charge_id}, "transactionId": tx, "datePaid": 1_800_000_100}
+
+
+def test_plan_full_vs_deposit():
+    assert plan_amounts(Decimal("1000"), [set()], "anticipo", 50) == [(Kind.FULL, Decimal("1000.00"))]
+    assert plan_amounts(Decimal("1000"), [{"anticipo"}], "anticipo", 30) == [(Kind.DEPOSIT, Decimal("300.00"))]
+
+
+def test_codi_order_detection_and_num_ref():
+    assert is_codi_order({"payment_gateway_names": ["CoDi (sin comisión)"]})
+    assert not is_codi_order({"payment_gateway_names": ["shopify_payments"]})
+    assert num_ref_for("#1001") == "1001"
+    assert num_ref_for(123456789) == "3456789"
+
+
+def test_create_charge_sends_qr_and_push_with_charge_metadata():
+    svc = make_service()
+    c = svc.create_charge(ORDER, "#1001", 1001, Kind.FULL, Decimal("199.9"), phone="5512345678")
+    kinds = [call[0] for call in svc.pey.calls]
+    assert kinds == ["qr", "pn"]
+    assert all(call[-1]["chargeId"] == c.charge_id for call in svc.pey.calls)
+    assert svc.store.get(c.charge_id).amount == Decimal("199.90")
+
+
+def test_webhook_payment_marks_shopify_order_paid():
+    svc = make_service()
+    c = svc.create_charge(ORDER, "#1001", 1001, Kind.FULL, Decimal("100"))
+    t = svc.handle_pey_event(paid_event(c))
+    assert t.charge.status == Status.PAID
+    assert svc.shopify.calls == [("mark_paid", ORDER)]
+    assert svc.store.get(c.charge_id).pey_transaction_id == "tx-9"
+
+
+def test_duplicate_event_does_not_touch_shopify_twice():
+    svc = make_service()
+    c = svc.create_charge(ORDER, "#1001", 1001, Kind.FULL, Decimal("100"))
+    svc.handle_pey_event(paid_event(c))
+    svc.handle_pey_event(paid_event(c))
+    assert svc.shopify.calls == [("mark_paid", ORDER)]
+
+
+def test_deposit_then_balance_flow():
+    svc = make_service()
+    dep = svc.create_charge(ORDER, "#1002", 1002, Kind.DEPOSIT, Decimal("500"))
+    svc.handle_pey_event(paid_event(dep))
+    assert svc.shopify.calls == [("record_deposit", ORDER, Decimal("500.00"))]
+    bal = svc.create_balance_charge(svc.store.get(dep.charge_id), Decimal("1000"))
+    assert bal.kind == Kind.BALANCE and bal.amount == Decimal("500.00")
+    svc.handle_pey_event(paid_event(bal))
+    assert svc.shopify.calls[-1] == ("mark_paid", ORDER)
+
+
+def test_amount_mismatch_tags_order():
+    svc = make_service()
+    c = svc.create_charge(ORDER, "#1003", 1003, Kind.FULL, Decimal("100"))
+    svc.handle_pey_event(paid_event(c, amount="1"))
+    assert svc.shopify.calls == [("tags", ORDER, ("codi-monto-distinto",))]
+
+
+def test_unknown_charge_is_ignored():
+    svc = make_service()
+    assert svc.handle_pey_event({"metadata": {"chargeId": "nope"}, "amount": 1}) is None
+    assert svc.handle_pey_event({"amount": 1}) is None
+
+
+def test_sweep_recovers_payment_when_webhook_was_lost():
+    svc = make_service()
+    c = svc.create_charge(ORDER, "#1004", 1004, Kind.FULL, Decimal("80"))
+    svc.pey.transactions = [{"status": "PAID", "amount": 80, "datePaid": 1, "metadata": {"chargeId": c.charge_id}},
+                            {"status": "PAID", "amount": 5, "metadata": {"chargeId": "other"}}]
+    results = svc.sweep()
+    assert [r.charge.status for r in results] == [Status.PAID]
+    assert svc.shopify.calls == [("mark_paid", ORDER)]
+
+
+def test_sweep_expires_and_restocks_unpaid_order():
+    clock = Clock()
+    svc = make_service(clock=clock)
+    c = svc.create_charge(ORDER, "#1005", 1005, Kind.FULL, Decimal("80"))
+    assert svc.sweep() == []          # todavía vigente
+    clock.now += 1801
+    results = svc.sweep()
+    assert results[0].charge.status == Status.EXPIRED
+    assert svc.shopify.calls == [("cancel", ORDER)]
+    assert svc.sweep() == []          # ya no está pendiente

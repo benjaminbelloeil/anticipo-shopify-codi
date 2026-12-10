@@ -36,9 +36,32 @@ scripts/          Utilidades de build y despliegue
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest          # pruebas, sin AWS ni red
 cd infra && cdk synth
-cdk deploy
 ```
 
-Variables y secretos (API key de pey, secreto de webhook, credenciales de Shopify) se pasan como parámetros de CDK o Secrets Manager. Nunca en el código.
+## Despliegue
+
+```bash
+cd infra
+cdk deploy \
+  --parameters PeyApiKey=... \
+  --parameters PeyWebhookSecret=whsec_... \
+  --parameters ShopifyApiSecret=... \
+  --parameters ShopifyAccessToken=shpat_... \
+  --parameters ShopifyShop=mi-tienda.myshopify.com
+```
+
+Los secretos son parámetros `NoEcho` de CloudFormation; nunca van en el código. La salida `ApiUrl` da las rutas:
+
+| Ruta | Uso |
+| --- | --- |
+| `POST /shopify/orders-create` | Webhook `orders/create` de Shopify |
+| `POST /pey/webhook` | Webhook de pey (configúralo en portal.pey.mx/developers) |
+| `GET /status?order=<id>` | Estado del cobro para la página de agradecimiento |
+
+## Notas
+
+- **Anticipos:** registrar un pago parcial con `orderCreateManualPayment` y `amount` requiere Shopify Plus. En otras tiendas la orden recibe la etiqueta `anticipo-pagado` y el anticipo queda registrado en DynamoDB.
+- pey no envía eventos de vencimiento, así que la Lambda `sweeper` vence los cobros por su cuenta y consulta `GET /transaction/api-key` para recuperar pagos cuyo webhook se perdió. Cada cobro lleva `chargeId` en `metadata` para relacionarlo.
