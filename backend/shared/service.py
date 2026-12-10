@@ -14,6 +14,12 @@ from .store import ChargeStore
 CODI_GATEWAY_HINT = "codi"
 
 
+def charge_id_of(obj: dict) -> Optional[str]:
+    """pey devuelve nuestro metadata dentro de metadata.externalMetadata (o directo en metadata)."""
+    meta = obj.get("metadata") or {}
+    return (meta.get("externalMetadata") or {}).get("chargeId") or meta.get("chargeId")
+
+
 def is_codi_order(order: dict) -> bool:
     names = order.get("payment_gateway_names") or []
     return any(CODI_GATEWAY_HINT in (n or "").lower() for n in names)
@@ -112,7 +118,7 @@ class Service:
 
     # ---- eventos de pey -------------------------------------------------
     def handle_pey_event(self, event: dict) -> Optional[Transition]:
-        charge_id = (event.get("metadata") or {}).get("chargeId")
+        charge_id = charge_id_of(event)
         if not charge_id:
             return None
         charge = self.store.get(charge_id)
@@ -152,7 +158,7 @@ class Service:
         for _ in range(max_pages):
             page = self.pey.list_transactions(token)
             for tx in page.get("items", []):
-                cid = (tx.get("metadata") or {}).get("chargeId")
+                cid = charge_id_of(tx)
                 if tx.get("status") == "PAID" and cid in wanted:
                     found[cid] = tx
             token = page.get("nextToken")

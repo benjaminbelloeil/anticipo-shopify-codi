@@ -125,3 +125,20 @@ def test_push_failure_keeps_charge_with_qr():
     charge = svc.create_charge("gid://shopify/Order/1", "#1003", 1003, Kind.FULL, Decimal("0.01"), phone="8126409231")
     assert charge.qr_string and charge.pey_transaction_id is None
     assert svc.store.get(charge.charge_id) is not None
+
+
+def test_pey_event_with_charge_id_in_external_metadata_marks_paid():
+    svc = make_service()
+    charge = svc.create_charge("gid://shopify/Order/9", "#1004", 1004, Kind.FULL, Decimal("0.01"))
+    event = {"type": "codi.qr.payment_received", "amount": 0.01, "datePaid": 1,
+             "metadata": {"clabe": "x", "externalMetadata": {"chargeId": charge.charge_id}}}
+    t = svc.handle_pey_event(event)
+    assert t is not None and t.charge.status == Status.PAID
+
+
+def test_sweeper_finds_payment_with_charge_id_in_external_metadata():
+    svc = make_service()
+    charge = svc.create_charge("gid://shopify/Order/9", "#1004", 1004, Kind.FULL, Decimal("0.01"))
+    svc.pey.transactions = [{"status": "PAID", "amount": 0.01, "datePaid": 1,
+                             "metadata": {"externalMetadata": {"chargeId": charge.charge_id}}}]
+    assert charge.charge_id in svc._paid_in_pey({charge.charge_id})
