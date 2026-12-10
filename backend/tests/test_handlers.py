@@ -46,6 +46,8 @@ def test_orders_create_full_flow_to_paid():
 
     st = json.loads(status.handler({"queryStringParameters": {"order": "42"}}, None, service=svc)["body"])
     assert st["charges"][0]["status"] == "PAID" and st["charges"][0]["qrString"] is None
+    ident = {"queryStringParameters": {"order": "gid://shopify/OrderIdentity/42"}}
+    assert json.loads(status.handler(ident, None, service=svc)["body"])["charges"][0]["status"] == "PAID"
 
 
 def test_deposit_product_charges_percentage():

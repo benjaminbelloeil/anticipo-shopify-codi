@@ -7,7 +7,11 @@ def handler(event, context, service=None):
     order = params.get("order")
     if not order:
         return respond(400, {"error": "falta el parámetro order"})
-    order_id = order if order.startswith("gid://") else f"gid://shopify/Order/{order}"
+    # La extensión manda gid://shopify/OrderIdentity/<n>; guardamos gid://shopify/Order/<n>.
+    numeric = order.rstrip("/").rsplit("/", 1)[-1]
+    if not numeric.isdigit():
+        return respond(400, {"error": "order inválido"})
+    order_id = f"gid://shopify/Order/{numeric}"
     svc = service or build_service()
     charges = sorted(svc.store.for_order(svc.shop, order_id), key=lambda c: c.expires_at)
     return respond(200, {"charges": [{

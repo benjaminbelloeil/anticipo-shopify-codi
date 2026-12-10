@@ -14,6 +14,7 @@ function money(amount) {
 
 function useCharges(apiUrl, orderId) {
   const [charges, setCharges] = useState(null);
+  const [polls, setPolls] = useState(0);
   useEffect(() => {
     if (!apiUrl || !orderId) return undefined;
     let stop = false;
@@ -23,6 +24,7 @@ function useCharges(apiUrl, orderId) {
         const base = apiUrl.endsWith('/') ? apiUrl : `${apiUrl}/`;
         const res = await fetch(`${base}status?order=${encodeURIComponent(orderId)}`);
         if (res.ok) setCharges((await res.json()).charges);
+        setPolls((n) => n + 1);
       } catch (err) {
         // Red intermitente: se reintenta en el siguiente ciclo.
       }
@@ -34,7 +36,7 @@ function useCharges(apiUrl, orderId) {
       clearTimeout(timer);
     };
   }, [apiUrl, orderId]);
-  return charges;
+  return {charges, polls};
 }
 
 function useCountdown(expiresAt) {
@@ -50,14 +52,15 @@ function useCountdown(expiresAt) {
 function CodiPayment() {
   const apiUrl = shopify.settings.value.api_url;
   const orderId = shopify.orderConfirmation.value?.order?.id;
-  const charges = useCharges(apiUrl, orderId);
+  const {charges, polls} = useCharges(apiUrl, orderId);
 
   if (!apiUrl || !orderId) return null;
-  if (charges === null) {
+  if (charges === null || (charges.length === 0 && polls < 20)) {
+    // El webhook de Shopify puede tardar unos segundos en crear el cobro.
     return <s-banner tone="info" heading="Preparando tu cobro CoDi…" />;
   }
   if (charges.length === 0) {
-    // Orden pagada con otro método, o el cobro aún se está creando.
+    // Tras ~1 minuto sin cobro: la orden se pagó con otro método.
     return null;
   }
 
