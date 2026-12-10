@@ -4,6 +4,7 @@ api_version = "2026-10"
 type = "ui_extension"
 name = "Pago con CoDi"
 handle = "codi-thank-you"
+uid = "8167a771-7503-2bc5-3d81-867a0ebafc109a16c625"
 
 [[extensions.targeting]]
 target = "purchase.thank-you.block.render"
