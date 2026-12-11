@@ -14,7 +14,7 @@
         {%- if forloop.first -%}{%- assign load = 'eager' -%}{%- else -%}{%- assign load = 'lazy' -%}{%- endif -%}
         {{ media | image_url: width: 1400 | image_tag: alt: media.alt, sizes: '(min-width: 860px) 55vw, 100vw', widths: '600, 900, 1400', loading: load }}
       {%- else -%}
-        <img src="{{ 'anticipo-p-' | append: product.handle | append: '.jpg' | asset_url }}" alt="{{ product.title | escape }}" width="1254" height="1254">
+        {% render 'aa-fallback-photo', product: product, size: 1200 %}
       {%- endfor -%}
     </div>
 

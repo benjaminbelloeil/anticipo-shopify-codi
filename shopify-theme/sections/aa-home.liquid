@@ -14,9 +14,9 @@
       </div>
     </div>
     <div class="aa-hero__stage" aria-hidden="true">
-      <img class="aa-hero__piece aa-hero__piece--left" src="{{ 'anticipo-p-plato-talavera-a-mano.jpg' | asset_url }}" alt="" width="1254" height="1254">
-      <img class="aa-hero__piece aa-hero__piece--center" src="{{ 'anticipo-p-alebrije-jaguar-40cm.jpg' | asset_url }}" alt="" width="1254" height="1254" fetchpriority="high">
-      <img class="aa-hero__piece aa-hero__piece--right" src="{{ 'anticipo-p-alebrije-miniatura-demo.jpg' | asset_url }}" alt="" width="1254" height="1254">
+      <img class="aa-hero__piece aa-hero__piece--left" src="{{ 'anticipo-cut-plato-talavera-a-mano.webp' | asset_url }}" alt="" width="987" height="1000">
+      <img class="aa-hero__piece aa-hero__piece--center" src="{{ 'anticipo-cut-alebrije-jaguar-40cm.webp' | asset_url }}" alt="" width="979" height="1000" fetchpriority="high">
+      <img class="aa-hero__piece aa-hero__piece--right" src="{{ 'anticipo-cut-alebrije-miniatura-demo.webp' | asset_url }}" alt="" width="1000" height="996">
     </div>
     <ul class="aa-container aa-trust">
       <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>Pago con CoDi · Banxico</li>
@@ -51,7 +51,7 @@
           {%- if p.featured_media -%}
             {{ p.featured_media | image_url: width: 1400 | image_tag: loading: 'lazy', alt: p.featured_media.alt, sizes: '(min-width: 860px) 50vw, 100vw', widths: '600, 900, 1400' }}
           {%- else -%}
-            <img src="{{ 'anticipo-p-' | append: p.handle | append: '.jpg' | asset_url }}" alt="{{ p.title | escape }}" width="1200" height="1200" loading="lazy">
+            {% render 'aa-fallback-photo', product: p, size: 1200 %}
           {%- endif -%}
         </div>
       </div>

@@ -1,0 +1,13 @@
+{%- comment -%}
+  Foto de respaldo cuando el producto aún no tiene media en Shopify:
+  usa assets/anticipo-p-<handle>.jpg solo si existe para ese handle; si no, un marcador limpio.
+  Uso: {% render 'aa-fallback-photo', product: product, size: 900 %}
+{%- endcomment -%}
+{%- assign aa_photo_handles = 'alebrije-conejo,alebrije-de-tu-mascota,alebrije-jaguar-40cm,alebrije-miniatura-demo,juego-tazas-talavera,plato-talavera-a-mano,rebozo-santa-maria,tortuga-demo-pago-completo' | split: ',' -%}
+{%- if aa_photo_handles contains product.handle -%}
+  <img src="{{ 'anticipo-p-' | append: product.handle | append: '.jpg' | asset_url }}" alt="{{ product.title | escape }}" width="{{ size | default: 900 }}" height="{{ size | default: 900 }}" loading="lazy">
+{%- else -%}
+  <div class="aa-placeholder">
+    <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E3A8A"/><g fill="#fff"><ellipse cx="16" cy="9" rx="3.1" ry="5"/><ellipse cx="16" cy="23" rx="3.1" ry="5"/><ellipse cx="9" cy="16" rx="5" ry="3.1"/><ellipse cx="23" cy="16" rx="5" ry="3.1"/></g><circle cx="16" cy="16" r="2.4" fill="#E9A23B"/></svg>
+  </div>
+{%- endif -%}
