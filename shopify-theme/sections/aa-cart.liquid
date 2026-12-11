@@ -1,0 +1,84 @@
+{%- liquid
+  assign deposit_total = 0
+  for item in cart.items
+    capture d
+      render 'aa-deposit', product: item.product, mode: 'amount'
+    endcapture
+    assign d = d | strip | plus: 0
+    if d == 0 or d > item.final_price
+      assign d = item.final_price
+    endif
+    assign line_deposit = d | times: item.quantity
+    assign deposit_total = deposit_total | plus: line_deposit
+  endfor
+  if deposit_total > cart.total_price
+    assign deposit_total = cart.total_price
+  endif
+  assign rest_total = cart.total_price | minus: deposit_total
+-%}
+<div class="aa">
+  <section class="aa-section aa-cart" style="padding-top: clamp(40px, 5vw, 72px)">
+    <div class="aa-container">
+      {%- if cart.item_count == 0 -%}
+        <div class="aa-cart__empty">
+          <img src="{{ 'anticipo-cut-alebrije-miniatura-demo.webp' | asset_url }}" alt="" width="1000" height="996">
+          <h1>Tu carrito está vacío</h1>
+          <p>Elige una pieza y apártala con un anticipo por CoDi.</p>
+          <a class="aa-btn aa-btn--cobalt" href="{{ routes.all_products_collection_url }}">Ver piezas</a>
+        </div>
+      {%- else -%}
+        <div class="aa-head"><div><h2>Tu carrito</h2><p>{{ cart.item_count }} {% if cart.item_count == 1 %}pieza hecha{% else %}piezas hechas{% endif %} a pedido.</p></div></div>
+        <form action="{{ routes.cart_url }}" method="post" class="aa-cart__layout" id="aa-cart-form">
+          <div class="aa-cart__items">
+            {%- for item in cart.items -%}
+              {%- capture d -%}{% render 'aa-deposit', product: item.product, mode: 'amount' %}{%- endcapture -%}
+              {%- assign d = d | strip | plus: 0 -%}
+              {%- if d == 0 or d > item.final_price -%}{%- assign d = item.final_price -%}{%- endif -%}
+              {%- assign line_dep = d | times: item.quantity -%}
+              {%- assign line_rest = item.final_line_price | minus: line_dep -%}
+              <div class="aa-cart__item">
+                <a class="aa-cart__thumb" href="{{ item.url }}">{% render 'aa-cutout', product: item.product, sizes: '160px' %}</a>
+                <div class="aa-cart__info">
+                  <a class="aa-cart__title" href="{{ item.url }}">{{ item.product.title }}</a>
+                  {%- unless item.product.has_only_default_variant -%}<div class="aa-cart__variant">{{ item.variant.title }}</div>{%- endunless -%}
+                  <div class="aa-cart__deposit">
+                    {%- if line_rest > 0 -%}Anticipo hoy con CoDi: {{ line_dep | money }} · Resto antes del envío: {{ line_rest | money }}{%- else -%}Pago completo con CoDi{%- endif -%}
+                  </div>
+                  <div class="aa-cart__controls">
+                    <div class="aa-stepper">
+                      <button type="button" aria-label="Quitar uno" onclick="var i=this.nextElementSibling;i.value=Math.max(0,+i.value-1);this.form.submit()">−</button>
+                      <input type="number" name="updates[]" value="{{ item.quantity }}" min="0" aria-label="Cantidad de {{ item.product.title | escape }}" onchange="this.form.submit()">
+                      <button type="button" aria-label="Agregar uno" onclick="var i=this.previousElementSibling;i.value=+i.value+1;this.form.submit()">+</button>
+                    </div>
+                    <a class="aa-cart__remove" href="{{ item.url_to_remove }}">Quitar</a>
+                  </div>
+                </div>
+                <div class="aa-cart__price">{{ item.final_line_price | money }}</div>
+              </div>
+            {%- endfor -%}
+          </div>
+
+          <aside class="aa-cart__summary">
+            <div class="aa-cart__today-label">Pagas hoy con CoDi</div>
+            <div class="aa-cart__today">{{ deposit_total | money }}</div>
+            {%- if rest_total > 0 -%}
+              <div class="aa-cart__row"><span>Resto antes del envío</span><span>{{ rest_total | money }}</span></div>
+            {%- endif -%}
+            <div class="aa-cart__row"><span>Total de tu pedido</span><span>{{ cart.total_price | money }}</span></div>
+            <p class="aa-cart__note">Envío e impuestos se calculan al pagar. Al terminar escaneas el QR o aceptas el cobro en la app de tu banco.</p>
+            <button class="aa-btn aa-btn--cobalt aa-btn--block aa-btn--lg" type="submit" name="checkout">{% if rest_total > 0 %}Pagar anticipo con CoDi{% else %}Pagar con CoDi{% endif %}</button>
+            <div class="aa-trust aa-trust--compact">
+              <span>CoDi · Banxico</span><span>Sin comisiones</span><span>Sin tarjeta</span>
+            </div>
+          </aside>
+        </form>
+      {%- endif -%}
+    </div>
+  </section>
+
+  {% render 'aa-related', exclude_cart: true, title: 'También te puede gustar' %}
+</div>
+
+{% schema %}
+{ "name": "Anticipo · Carrito", "settings": [] }
+{% endschema %}

@@ -1,0 +1,25 @@
+{%- comment -%}
+  Piezas relacionadas: 4 piezas reales (sin demos), excluye el producto actual y lo que ya está en el carrito.
+  Uso: {% render 'aa-related', current: product, exclude_cart: true, title: 'También te puede gustar' %}
+{%- endcomment -%}
+<section class="aa-section aa-section--soft aa-related">
+  <div class="aa-container">
+    <div class="aa-head"><div><h2>{{ title | default: 'También te puede gustar' }}</h2></div><a class="aa-link" href="{{ routes.all_products_collection_url }}">Ver todas</a></div>
+    <div class="aa-grid aa-grid--four">
+      {%- assign shown = 0 -%}
+      {%- for p in collections.all.products limit: 40 -%}
+        {%- if current and p.id == current.id -%}{%- continue -%}{%- endif -%}
+        {%- capture is_demo -%}{% render 'aa-is-demo', product: p %}{%- endcapture -%}
+        {%- if is_demo == '1' -%}{%- continue -%}{%- endif -%}
+        {%- if exclude_cart -%}
+          {%- assign in_cart = false -%}
+          {%- for item in cart.items -%}{%- if item.product_id == p.id -%}{%- assign in_cart = true -%}{%- endif -%}{%- endfor -%}
+          {%- if in_cart -%}{%- continue -%}{%- endif -%}
+        {%- endif -%}
+        {%- if shown >= 4 -%}{%- break -%}{%- endif -%}
+        {%- assign shown = shown | plus: 1 -%}
+        {% render 'aa-card', product: p %}
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
