@@ -35,5 +35,5 @@ Probado con dinero real: un pago desde HSBC por QR marcó el pedido como pagado 
 
 ## Tecnología
 
-AWS CDK (Python): 5 Lambdas en Python 3.12, API Gateway, DynamoDB y EventBridge. Shopify app con extensiones
+AWS CDK (Python): 6 Lambdas en Python 3.12, API Gateway, DynamoDB y EventBridge. Shopify app con extensiones
 (checkout UI y admin) y un tema a la medida. Código: https://github.com/benjaminbelloeil/anticipo-shopify-codi
