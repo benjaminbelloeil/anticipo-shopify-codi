@@ -11,3 +11,6 @@ node_modules/
 *.zip
 shopify-app/.shopify/
 .theme-work/
+shopify-app/extensions/*/dist/
+shopify-app/extensions/*/manifest.json
+shopify-app/extensions/*/shopify.d.ts
