@@ -1,96 +1,128 @@
 # Anticipo: cobros CoDi para tiendas Shopify
 
-App para Shopify que permite cobrar con CoDi® (sin comisión por tarjeta) usando el API de pey, con soporte para **anticipos** (pagos parciales) y órdenes que se limpian solas cuando un cobro expira.
+Anticipo es una app de Shopify que cobra con CoDi® usando la API de pey, sin tarjeta y sin comisiones. Su función principal son los **anticipos**: el cliente aparta una pieza hecha a pedido pagando una parte hoy desde la app de su banco, y paga el resto antes del envío.
 
-Proyecto para el bounty de Shopify de Hackatón México 2026. Independiente de cualquier otra entrega.
+Proyecto para el bounty de Shopify de Hackatón México 2026.
 
-## Cómo funciona
+- **Demo en vivo:** https://anticipo-artesanias.myshopify.com (la contraseña de la tienda va en la entrega del portal)
+- **Backend en producción:** AWS us-east-2, `https://xkos7184oe.execute-api.us-east-2.amazonaws.com/prod/`
+- **Productos de prueba con dinero real:** Tortuga miniatura, $0.01 de pago completo; Colibrí miniatura, $0.02 con 50% de anticipo
 
-1. El cliente elige **CoDi (sin comisión)** en el checkout de Shopify.
-2. El webhook `orders/create` llega a API Gateway → Lambda `create_charge`, que crea el cobro con el API de pey (QR en computadora, push al banco en celular, link de pago como respaldo).
-3. La extensión de la página de agradecimiento muestra el cobro y su estado en vivo.
-4. pey envía su webhook → Lambda `pey_webhook` lo verifica (Standard Webhooks), elimina duplicados y marca la orden como pagada en Shopify.
-5. Lambda `sweeper` (EventBridge) consulta a pey si un webhook se pierde, y cancela y reabastece órdenes con cobros vencidos.
-6. **Anticipos:** productos etiquetados cobran un porcentaje al ordenar (`orderCreateManualPayment`) y el resto con un segundo cobro CoDi.
+![Home de la tienda](docs/screenshots/hero-desktop.jpg)
+
+## Qué hace
+
+| Función | Detalle |
+|---|---|
+| Pago con CoDi en el checkout | Método de pago "CoDi". Al finalizar, el cliente ve el QR en la página de agradecimiento y recibe un push en su celular si tiene CoDi |
+| Anticipos por producto | Una etiqueta en el producto define cuánto se cobra hoy: porcentaje o monto fijo |
+| Cobro del resto | Botón **Cobrar resto por CoDi** en el pedido (admin de Shopify): genera un QR, un push y un link de pago público |
+| Registro del pago en Shopify | `orderCreateManualPayment` por el monto exacto: el pedido queda Parcialmente pagado o Pagado |
+| Expiración automática | Si el cobro vence sin pago, el pedido se cancela y el inventario regresa. pey no envía evento de vencimiento, así que lo hace el `sweeper` |
+| Recuperación de webhooks | El `sweeper` consulta a pey las transacciones por si un webhook se pierde |
+| App en el admin | Inicio con cobros recientes y comisiones ahorradas, y bloque de cobros en cada pedido |
+| Tienda y checkout con marca | Tema propio, página de pago `/pay/{id}` y checkout con logo, colores y tipografía de la tienda |
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  C[Cliente] -->|compra con CoDi| S[Checkout de Shopify]
+  S -->|webhook orders/create| G[API Gateway]
+  G --> L1[Lambda create_charge]
+  L1 -->|POST /codi/qr y /codi/pn| P[API de pey]
+  L1 --> D[(DynamoDB)]
+  C -->|escanea el QR| B[App bancaria] --> P
+  P -->|webhook firmado| L2[Lambda pey_webhook]
+  L2 --> D
+  L2 -->|orderCreateManualPayment| SA[Shopify Admin API]
+  E[EventBridge cada minuto] --> L3[Lambda sweeper]
+  L3 -->|vence, cancela y reabastece| SA
+  T[Página de agradecimiento] -->|GET /status| L4[Lambda status]
+  A[Admin: Cobrar resto] -->|POST /admin/balance| L5[Lambda admin] --> P
+```
+
+1. El cliente elige **CoDi** en el checkout de Shopify y finaliza el pedido.
+2. El webhook `orders/create` llega a API Gateway → Lambda `create_charge`. Esta calcula el monto (total o anticipo) y crea el cobro con pey (`/codi/qr` y `/codi/pn`), con `chargeId` en la metadata.
+3. La extensión de la página de agradecimiento muestra el QR, el monto y la cuenta regresiva, y consulta `GET /status`.
+4. pey envía su webhook → Lambda `pey_webhook` verifica la firma (Standard Webhooks), elimina duplicados y registra el pago en Shopify.
+5. Lambda `sweeper` (EventBridge, cada minuto) recupera pagos cuyo webhook se perdió y cancela los pedidos con cobros vencidos.
+6. Para cobrar el resto, la tienda usa el bloque del pedido en el admin. Se crea un segundo cobro y, al pagarse, el pedido queda Pagado.
+
+## Anticipos por etiqueta de producto
+
+| Etiqueta | Se cobra al ordenar | Ejemplo en la demo |
+|---|---|---|
+| `anticipo` | Porcentaje por defecto (`DEPOSIT_PERCENT`, 50%) | Plato de Talavera, $1,800 → $900 hoy |
+| `anticipo-30pct` | 30% del total | Juego de tazas, $2,400 → $720 hoy |
+| `anticipo-1000` (cualquier monto) | Monto fijo en MXN | Alebrije jaguar, $3,500 → $1,000 hoy |
+| sin etiqueta | Total | Rebozo, $1,500 |
+
+Si el anticipo cubre todo el total, se cobra el total.
 
 ## Stack
 
-- AWS CDK (Python) para toda la infraestructura
-- AWS Lambda (Python 3.12) + API Gateway
-- Amazon DynamoDB
-- Shopify app (Shopify CLI) con checkout UI extension
+- **AWS CDK (Python):** toda la infraestructura en `infra/`.
+- **AWS Lambda (Python 3.12, ARM64) + API Gateway REST.**
+- **Amazon DynamoDB:** cobros con TTL de 90 días después del vencimiento.
+- **Shopify:** app con Shopify CLI, extensión de agradecimiento (checkout UI), extensión del pedido (admin UI), branding de checkout y tema basado en Horizon.
+
+## Rutas
+
+| Ruta | Uso |
+|---|---|
+| `POST /shopify/orders-create` | Webhook `orders/create` de Shopify (HMAC verificado) |
+| `POST /pey/webhook` | Webhook de pey (firma Standard Webhooks) |
+| `GET /status?order=<id>` | Estado del cobro para la página de agradecimiento |
+| `GET /pay/{id}` | Página pública de pago con QR (`?format=json` para su estado) |
+| `GET /admin/app` | Inicio de la app dentro del admin |
+| `GET /admin/charges`, `GET /admin/order?id=`, `POST /admin/balance` | API del comercio, con session token de Shopify |
 
 ## Estructura
 
 ```
 infra/            App de CDK (app.py, stacks/)
-backend/lambdas/  Una carpeta por Lambda
-backend/shared/   Clientes de pey y Shopify, utilidades
-backend/tests/    Pruebas unitarias
-shopify-app/      Configuración de la app y extensiones de Shopify
-docs/             Arquitectura, instrucciones de prueba, declaración de componentes
-scripts/          Utilidades de build y despliegue
+backend/lambdas/  Una carpeta por Lambda: create_charge, pey_webhook, status, sweeper, admin, pay
+backend/shared/   Clientes de pey y Shopify, servicio de cobros, plantillas HTML
+backend/tests/    Pruebas unitarias (sin AWS ni red)
+shopify-app/      Configuración de la app y extensiones (codi-thank-you, codi-order-admin)
+shopify-theme/    Secciones, snippets, estilos e imágenes propios sobre el tema Horizon
+scripts/          deploy.sh, sync_products.py, checkout_branding.py
+docs/             Productos de demo, declaración de componentes, créditos de imágenes, capturas
 ```
 
-## Desarrollo
+## Desarrollo y pruebas
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
-python -m pytest          # pruebas, sin AWS ni red
+python -m pytest          # 55 pruebas, sin AWS ni red
 cd infra && cdk synth
 ```
 
 ## Despliegue
 
-```bash
-cd infra
-cdk deploy \
-  --parameters PeyApiKey=... \
-  --parameters PeyWebhookSecret=whsec_... \
-  --parameters ShopifyApiSecret=... \
-  --parameters ShopifyClientId=... \
-  --parameters ShopifyShop=mi-tienda.myshopify.com
-```
+1. Copia `.env.example` a `.env` y llena las llaves de pey y de la app de Shopify. `.env` nunca se sube al repo.
+2. Backend: `AWS_REGION=us-east-2 ./scripts/deploy.sh`. Crea el entorno, hace `cdk bootstrap` y despliega. Los secretos se pasan como parámetros `NoEcho` de CloudFormation.
+3. App de Shopify: `cd shopify-app && shopify app deploy`. Después acepta los permisos en Admin → Apps.
+4. Productos de demo: `python scripts/sync_products.py` sube `docs/demo-products.csv` con imágenes y los publica. También se puede importar el CSV en Productos → Importar.
+5. Branding del checkout (Shopify Plus): `python scripts/checkout_branding.py`.
+6. En pey, configura el webhook apuntando a `<ApiUrl>pey/webhook`.
 
-El token de Admin API se obtiene solo con el *client credentials grant* (la app y la tienda deben estar en la misma organización) y se renueva cada 24 h. Los secretos son parámetros `NoEcho` de CloudFormation; nunca van en el código. La salida `ApiUrl` da las rutas:
-
-| Ruta | Uso |
-| --- | --- |
-| `POST /shopify/orders-create` | Webhook `orders/create` de Shopify |
-| `POST /pey/webhook` | Webhook de pey (configúralo en portal.pey.mx/developers) |
-| `GET /status?order=<id>` | Estado del cobro para la página de agradecimiento |
-
-## Anticipos por etiqueta de producto
-
-| Etiqueta | Anticipo al ordenar |
-| --- | --- |
-| `anticipo` | Porcentaje por defecto de la tienda (`DEPOSIT_PERCENT`, 50) |
-| `anticipo-30pct` | 30% del total |
-| `anticipo-500` | $500 MXN fijos por pieza; el resto se cobra cuando se conoce el precio final |
-
-Si el anticipo cubre todo el total, se cobra el total.
+El token de Admin API se obtiene con el *client credentials grant*: la app y la tienda deben estar en la misma organización. Se renueva cada 24 h.
 
 ## Notas
 
-- **Anticipos:** registrar un pago parcial con `orderCreateManualPayment` y `amount` requiere Shopify Plus. En otras tiendas la orden recibe la etiqueta `anticipo-pagado` y el anticipo queda registrado en DynamoDB.
-- pey no envía eventos de vencimiento, así que la Lambda `sweeper` vence los cobros por su cuenta y consulta `GET /transaction/api-key` para recuperar pagos cuyo webhook se perdió. Cada cobro lleva `chargeId` en `metadata` para relacionarlo.
+- Registrar un pago parcial con `orderCreateManualPayment` y `amount` requiere Shopify Plus. En otras tiendas el pedido recibe la etiqueta `anticipo-pagado` y el anticipo queda registrado en DynamoDB.
+- El push de CoDi solo llega si el teléfono del cliente está registrado en CoDi en Banxico. Si no, el QR funciona igual y el error no detiene el cobro.
+- Los pagos con método manual muestran la página de agradecimiento antes del pago. Por eso esa página dice "Falta un paso: paga con CoDi" con cuenta regresiva.
 
+## Capturas
 
-## Cobrar el resto de un anticipo
-
-En la página del pedido (admin de Shopify) aparece el bloque **Cobros CoDi**. Cuando el anticipo está pagado,
-el botón **Cobrar resto por CoDi** crea el cobro del saldo: se envía la solicitud al celular del cliente (si tiene
-CoDi) y se genera un link de pago público (`/pay/{id}`) con el QR para compartir por WhatsApp o correo.
-Al pagarse, la orden queda como pagada.
-
-| Ruta | Uso |
+| Carrito con anticipo | Página de pago CoDi |
 |---|---|
-| `GET /admin/app` | Inicio de la app dentro del admin (cobros recientes, ahorro en comisiones) |
-| `GET /admin/charges`, `GET /admin/order?id=`, `POST /admin/balance` | API del comercio, con session token de Shopify |
-| `GET /pay/{id}` | Página pública de pago con QR (`?format=json` para su estado) |
+| ![Carrito](docs/screenshots/cart-desktop.jpg) | ![Página de pago](docs/screenshots/pay-page.jpg) |
 
-## Productos de demo
+## Componentes de terceros y licencia
 
-`docs/demo-products.csv` se importa en Productos → Importar. Incluye piezas hechas a pedido con distintas
-etiquetas de anticipo y un producto de demo de $0.02 para probar con dinero real.
+Ver [docs/component-declaration.md](docs/component-declaration.md) y [docs/image-credits.md](docs/image-credits.md). Código bajo licencia MIT.
