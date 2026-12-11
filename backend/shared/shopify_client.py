@@ -1,11 +1,14 @@
 """Llamadas al Admin GraphQL API de Shopify."""
 import json
+import logging
 import time
 import urllib.parse
 from decimal import Decimal
 from typing import Callable, List, Optional, Union
 
 from .http import Transport, urllib_transport
+
+log = logging.getLogger(__name__)
 
 API_VERSION = "2026-10"
 
@@ -66,7 +69,7 @@ class ShopifyClient:
     def _check(payload: dict, key: str = "userErrors") -> dict:
         errors = payload.get(key) or []
         if errors:
-            raise ShopifyError("; ".join(e.get("message", str(e)) for e in errors))
+            raise ShopifyError("; ".join(f"{e.get('code') or ''} {e.get('field') or ''} {e.get('message', str(e))}".strip() for e in errors))
         return payload
 
     def product_tags(self, order_id: str) -> List[set]:
@@ -122,7 +125,9 @@ class ShopifyClient:
             self._check(data["orderCreateManualPayment"])
             self.add_tags(order_id, [TAG_DEPOSIT_PAID])
             return True
-        except ShopifyError:
+        except ShopifyError as err:
+            # No se traga el error: queda en CloudWatch para saber por qué Shopify no registró el anticipo.
+            log.error("orderCreateManualPayment falló para %s (%s %s): %s", order_id, amount, currency, err)
             self.add_tags(order_id, [TAG_DEPOSIT_PAID])
             return False
 

@@ -49,6 +49,17 @@ def test_shopify_deposit_falls_back_to_tag_when_partial_amount_not_allowed():
     assert rec.requests[0][1] == "https://demo.myshopify.com/admin/api/2026-10/graphql.json"
 
 
+def test_shopify_deposit_failure_is_logged_with_full_error(caplog):
+    rec = Recorder(
+        Response(200, {"data": {"orderCreateManualPayment": {"order": None,
+                  "userErrors": [{"field": ["amount"], "code": "INVALID", "message": "Shopify Plus required"}]}}}),
+        Response(200, {"data": {"tagsAdd": {"userErrors": []}}}),
+    )
+    with caplog.at_level("ERROR"):
+        ShopifyClient("d", "t", transport=rec).record_deposit("gid://shopify/Order/9", Decimal("0.01"))
+    assert "orderCreateManualPayment" in caplog.text and "Shopify Plus required" in caplog.text and "INVALID" in caplog.text
+
+
 def test_shopify_user_errors_raise():
     rec = Recorder(Response(200, {"data": {"orderMarkAsPaid": {"userErrors": [{"message": "nope"}]}}}))
     with pytest.raises(Exception, match="nope"):
