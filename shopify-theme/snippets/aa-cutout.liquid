@@ -1,0 +1,13 @@
+{%- comment -%}
+  Foto del producto sin fondo (assets/anticipo-cut-<handle>.webp) cuando existe;
+  si no, la media de Shopify; si no, el marcador de Talavera.
+  Uso: {% render 'aa-cutout', product: product, sizes: '50vw' %}
+{%- endcomment -%}
+{%- assign aa_cut_handles = 'alebrije-conejo,alebrije-de-tu-mascota,alebrije-jaguar-40cm,alebrije-miniatura-demo,juego-tazas-talavera,plato-talavera-a-mano,rebozo-santa-maria,tortuga-demo-pago-completo' | split: ',' -%}
+{%- if aa_cut_handles contains product.handle -%}
+  <img class="aa-cut" src="{{ 'anticipo-cut-' | append: product.handle | append: '.webp' | asset_url }}" alt="{{ product.title | escape }}" width="1000" height="1000" loading="lazy">
+{%- elsif product.featured_media -%}
+  {{ product.featured_media | image_url: width: 1000 | image_tag: loading: 'lazy', alt: product.featured_media.alt, sizes: sizes, widths: '500, 800, 1000' }}
+{%- else -%}
+  {% render 'aa-fallback-photo', product: product %}
+{%- endif -%}

@@ -1,11 +1,7 @@
   <head>
-    {%- if settings.favicon != blank -%}
-      <link
-        rel="icon"
-        type="image/png"
-        href="{{ settings.favicon | image_url: width: 32, height: 32 }}"
-      >
-    {%- endif -%}
+    <link rel="icon" type="image/svg+xml" href="{{ 'anticipo-favicon.svg' | asset_url }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ 'anticipo-favicon-32.png' | asset_url }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ 'anticipo-apple-touch-icon.png' | asset_url }}">
 
     {%- render 'view-transition-opt-in' -%}
 

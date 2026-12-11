@@ -48,11 +48,7 @@
           </div>
         </div>
         <div class="aa-tile__media">
-          {%- if p.featured_media -%}
-            {{ p.featured_media | image_url: width: 1400 | image_tag: loading: 'lazy', alt: p.featured_media.alt, sizes: '(min-width: 860px) 50vw, 100vw', widths: '600, 900, 1400' }}
-          {%- else -%}
-            {% render 'aa-fallback-photo', product: p, size: 1200 %}
-          {%- endif -%}
+          {% render 'aa-cutout', product: p, sizes: '(min-width: 860px) 40vw, 90vw' %}
         </div>
       </div>
     {%- endfor -%}
