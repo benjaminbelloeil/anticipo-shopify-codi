@@ -10,11 +10,24 @@
       {%- paginate collection.products by 24 -%}
         <div class="aa-grid">
           {%- for product in collection.products -%}
+            {%- if product.handle contains 'demo' -%}{%- continue -%}{%- endif -%}
             {% render 'aa-card', product: product %}
           {%- else -%}
             <p style="color:var(--aa-grey)">Aún no hay piezas en esta colección.</p>
           {%- endfor -%}
         </div>
+        {%- capture demo_cards -%}
+          {%- for product in collection.products -%}
+            {%- if product.handle contains 'demo' -%}{% render 'aa-card', product: product %}{%- endif -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+        {%- if demo_cards != blank -%}
+          <div class="aa-demo">
+            <h3>Productos de prueba</h3>
+            <p>Para probar el pago con CoDi con centavos: uno con anticipo y otro con pago completo.</p>
+            <div class="aa-grid aa-grid--small">{{ demo_cards }}</div>
+          </div>
+        {%- endif -%}
         {%- if paginate.pages > 1 -%}<div style="margin-top:40px">{{ paginate | default_pagination }}</div>{%- endif -%}
       {%- endpaginate -%}
     </div>

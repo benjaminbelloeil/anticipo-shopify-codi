@@ -88,7 +88,7 @@
       <div class="aa-grid">
         {%- assign shown = 0 -%}
         {%- for product in collections.all.products limit: 24 -%}
-          {%- if product.featured_media == blank -%}{%- continue -%}{%- endif -%}
+          {%- if product.featured_media == blank or product.handle contains 'demo' -%}{%- continue -%}{%- endif -%}
           {%- if shown >= 6 -%}{%- break -%}{%- endif -%}
           {%- assign shown = shown | plus: 1 -%}
           {% render 'aa-card', product: product %}

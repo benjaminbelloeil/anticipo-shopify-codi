@@ -142,6 +142,13 @@
 .aa-card__deposit { margin-top: 2px; font-size: 14px; color: var(--aa-grey); }
 .aa-placeholder { display: grid; place-items: center; width: 100%; height: 100%; color: #b0b0b5; font-size: 14px; }
 
+/* Demo products row */
+.aa-demo { margin-top: clamp(64px, 8vw, 96px); padding-top: 40px; border-top: 1px solid var(--aa-line); }
+.aa-demo h3 { font-size: 22px; }
+.aa-demo p { color: var(--aa-grey); margin-top: 6px; margin-bottom: 24px; font-size: 15px; }
+.aa-grid--small { grid-template-columns: repeat(4, 1fr); }
+.aa-grid--small .aa-card__title { font-size: 16px; }
+
 /* CTA band */
 .aa-cta { background: var(--aa-night); color: #fff; }
 .aa-cta .aa-container { display: flex; justify-content: space-between; align-items: center; gap: 32px; flex-wrap: wrap; }
@@ -201,7 +208,7 @@
   .aa-steps { grid-template-columns: 1fr; }
   .aa-split { grid-template-columns: 1fr; }
   .aa-split--flip .aa-split__media { order: 0; }
-  .aa-grid { grid-template-columns: 1fr 1fr; }
+  .aa-grid, .aa-grid--small { grid-template-columns: 1fr 1fr; }
   .aa-product { grid-template-columns: 1fr; }
   .aa-buy { position: static; }
 }
