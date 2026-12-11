@@ -197,13 +197,53 @@ class Service:
         return found
 
     # ---- efectos en Shopify ---------------------------------------------
+    MAX_SYNC_ATTEMPTS = 10
+
+    def _sync_payment(self, c: Charge, action: Action) -> None:
+        """Registra en Shopify un cobro pagado. Si falla, lo marca para que el sweeper reintente."""
+        try:
+            if action == Action.MARK_ORDER_PAID:
+                self.shopify.mark_paid(c.order_id)
+            elif not self.shopify.record_deposit(c.order_id, c.amount):
+                raise RuntimeError("Shopify no registró el anticipo")
+            c.shopify_synced, c.sync_error = True, None
+        except Exception as err:  # noqa: BLE001 - el pago ya ocurrió; no se pierde, se reintenta
+            logging.getLogger().error("no se pudo registrar en Shopify el cobro %s: %s", c.charge_id, err)
+            c.shopify_synced, c.sync_error = False, str(err)[:500]
+        c.sync_attempts = (c.sync_attempts or 0) + 1
+        c.sync_at = int(self.clock())
+        self.store.put(c)
+
+    def retry_unsynced(self) -> List[Charge]:
+        """Reintenta registrar en Shopify los cobros pagados que fallaron, con espera creciente e idempotencia."""
+        now, done = int(self.clock()), []
+        for c in self.store.unsynced():
+            attempts = c.sync_attempts or 0
+            if attempts >= self.MAX_SYNC_ATTEMPTS:
+                continue
+            if now - (c.sync_at or 0) < 60 * 2 ** min(attempts - 1, 5):
+                continue
+            action = Action.RECORD_DEPOSIT if c.kind == Kind.DEPOSIT else Action.MARK_ORDER_PAID
+            try:
+                state = self.shopify.payment_state(c.order_id)
+            except Exception:  # noqa: BLE001
+                state = None
+            already = state and (
+                Decimal(str(state.get("received") or 0)) >= c.amount if action == Action.RECORD_DEPOSIT
+                else state.get("status") == "PAID")
+            if already:
+                c.shopify_synced, c.sync_error, c.sync_at = True, None, now
+                self.store.put(c)
+            else:
+                self._sync_payment(c, action)
+            done.append(c)
+        return done
+
     def _run(self, t: Transition) -> None:
         c = t.charge
         for action in t.actions:
-            if action == Action.MARK_ORDER_PAID:
-                self.shopify.mark_paid(c.order_id)
-            elif action == Action.RECORD_DEPOSIT:
-                self.shopify.record_deposit(c.order_id, c.amount)
+            if action in (Action.MARK_ORDER_PAID, Action.RECORD_DEPOSIT):
+                self._sync_payment(c, action)
             elif action == Action.HOLD_ORDER:
                 self.shopify.add_tags(c.order_id, [TAG_ON_HOLD])
             elif action == Action.CANCEL_AND_RESTOCK:

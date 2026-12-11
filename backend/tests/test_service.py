@@ -142,3 +142,57 @@ def test_sweeper_finds_payment_with_charge_id_in_external_metadata():
     svc.pey.transactions = [{"status": "PAID", "amount": 0.01, "datePaid": 1,
                              "metadata": {"externalMetadata": {"chargeId": charge.charge_id}}}]
     assert charge.charge_id in svc._paid_in_pey({charge.charge_id})
+
+
+def _paid_deposit(svc):
+    charge = svc.create_charge("gid://shopify/Order/7", "#1007", 1007, Kind.DEPOSIT, Decimal("0.01"))
+    return charge, {"type": "codi.qr.payment_received", "amount": 0.01, "datePaid": 1,
+                    "metadata": {"chargeId": charge.charge_id}}
+
+
+def test_failed_deposit_sync_is_flagged_and_retried_by_sweeper_once():
+    from fakes import Clock
+    clock = Clock()
+    svc = make_service(clock=clock)
+    svc.shopify.deposit_ok = False
+    charge, event = _paid_deposit(svc)
+    svc.handle_pey_event(event)
+    stored = svc.store.get(charge.charge_id)
+    assert stored.status == Status.PAID and stored.shopify_synced is False and stored.sync_attempts == 1
+    assert [c.charge_id for c in svc.store.unsynced()] == [charge.charge_id]
+
+    svc.shopify.deposit_ok = True
+    clock.now += 3600
+    svc.retry_unsynced()
+    stored = svc.store.get(charge.charge_id)
+    assert stored.shopify_synced is True and svc.store.unsynced() == []
+    assert len([c for c in svc.shopify.calls if c[0] == "record_deposit"]) == 2
+
+
+def test_retry_skips_recording_when_shopify_already_has_the_payment():
+    from fakes import Clock
+    clock = Clock()
+    svc = make_service(clock=clock)
+    svc.shopify.deposit_ok = False
+    charge, event = _paid_deposit(svc)
+    svc.handle_pey_event(event)
+    svc.shopify.received = Decimal("0.01")   # alguien ya lo registró
+    clock.now += 3600
+    svc.retry_unsynced()
+    assert svc.store.get(charge.charge_id).shopify_synced is True
+    assert len([c for c in svc.shopify.calls if c[0] == "record_deposit"]) == 1
+
+
+def test_retry_waits_for_backoff_and_stops_after_ten_attempts():
+    from fakes import Clock
+    clock = Clock()
+    svc = make_service(clock=clock)
+    svc.shopify.deposit_ok = False
+    charge, event = _paid_deposit(svc)
+    svc.handle_pey_event(event)
+    svc.retry_unsynced()                      # sin esperar: no reintenta
+    assert svc.store.get(charge.charge_id).sync_attempts == 1
+    for _ in range(20):
+        clock.now += 3600
+        svc.retry_unsynced()
+    assert svc.store.get(charge.charge_id).sync_attempts == 10

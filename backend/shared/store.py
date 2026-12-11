@@ -22,6 +22,8 @@ class ChargeStore:
                     order_pk=f"ORDER#{charge.shop}#{charge.order_id}")
         if charge.status == Status.PENDING:
             item["pending"] = "1"   # índice disperso: solo cobros pendientes
+        if charge.shopify_synced is False:
+            item["unsynced"] = "1"  # pagos que falta registrar en Shopify
         self._table.put_item(Item=item)
 
     def get(self, charge_id: str) -> Optional[Charge]:
@@ -34,6 +36,16 @@ class ChargeStore:
                              "ExpressionAttributeValues": {":p": "1"}}
         while True:
             page = self._table.query(**kwargs)
+            items.extend(page.get("Items", []))
+            if "LastEvaluatedKey" not in page:
+                break
+            kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+        return [Charge.from_item(i) for i in items]
+
+    def unsynced(self) -> List[Charge]:
+        items, kwargs = [], {"FilterExpression": "attribute_exists(unsynced)"}
+        while True:
+            page = self._table.scan(**kwargs)
             items.extend(page.get("Items", []))
             if "LastEvaluatedKey" not in page:
                 break
@@ -94,6 +106,9 @@ class MemoryStore(ChargeStore):
 
     def pending(self) -> List[Charge]:
         return [self.get(k) for k, c in self.charges.items() if c.status == Status.PENDING]
+
+    def unsynced(self) -> List[Charge]:
+        return [self.get(k) for k, c in self.charges.items() if c.shopify_synced is False]
 
     def for_order(self, shop: str, order_id: str) -> List[Charge]:
         return [self.get(k) for k, c in self.charges.items() if c.shop == shop and c.order_id == order_id]

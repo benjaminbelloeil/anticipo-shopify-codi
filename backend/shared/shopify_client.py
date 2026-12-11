@@ -108,6 +108,12 @@ class ShopifyClient:
         )
         self._check(data["orderMarkAsPaid"])
 
+    def payment_state(self, order_id: str) -> dict:
+        data = self.graphql("query($id: ID!) { order(id: $id) { displayFinancialStatus totalReceivedSet { shopMoney { amount } } } }",
+                            {"id": order_id})["order"]
+        return {"status": data["displayFinancialStatus"],
+                "received": Decimal(data["totalReceivedSet"]["shopMoney"]["amount"])}
+
     def record_deposit(self, order_id: str, amount: Decimal, currency: str = "MXN") -> bool:
         """Registra el anticipo como pago parcial.
 
@@ -120,7 +126,7 @@ class ShopifyClient:
                 " orderCreateManualPayment(id: $id, amount: $amount, paymentMethodName: $name) {"
                 " order { id displayFinancialStatus } userErrors { field message code } } }",
                 {"id": order_id, "amount": {"amount": str(amount), "currencyCode": currency},
-                 "name": "CoDi (anticipo)"},
+                 "name": "CoDi"},
             )
             self._check(data["orderCreateManualPayment"])
             self.add_tags(order_id, [TAG_DEPOSIT_PAID])

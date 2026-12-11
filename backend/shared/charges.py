@@ -48,6 +48,10 @@ class Charge:
     qr_string: Optional[str] = None
     paid_amount: Optional[Decimal] = None
     paid_at: Optional[int] = None
+    shopify_synced: Optional[bool] = None   # False: el pago no se pudo registrar en Shopify; el sweeper reintenta
+    sync_error: Optional[str] = None
+    sync_attempts: Optional[int] = None
+    sync_at: Optional[int] = None
 
     def to_item(self) -> dict:
         item = {k: v for k, v in asdict(self).items() if v is not None}

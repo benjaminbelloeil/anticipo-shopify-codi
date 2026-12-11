@@ -26,6 +26,9 @@ class FakeShopify:
         self.calls = []
         self.tags = tags or [set()]
         self.total = Decimal("1000.00")
+        self.deposit_ok = True
+        self.received = Decimal("0")
+        self.status = "PENDING"
 
     def product_tags(self, order_id):
         return self.tags
@@ -35,9 +38,16 @@ class FakeShopify:
 
     def mark_paid(self, order_id):
         self.calls.append(("mark_paid", order_id))
+        self.status = "PAID"
+
+    def payment_state(self, order_id):
+        return {"status": self.status, "received": self.received}
 
     def record_deposit(self, order_id, amount, currency="MXN"):
         self.calls.append(("record_deposit", order_id, amount))
+        if not self.deposit_ok:
+            return False
+        self.received += Decimal(str(amount))
         return True
 
     def cancel_and_restock(self, order_id, note):

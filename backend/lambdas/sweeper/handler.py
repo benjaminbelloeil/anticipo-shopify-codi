@@ -12,4 +12,7 @@ def handler(event, context, service=None):
     results = svc.sweep()
     for t in results:
         log.info("cobro %s → %s", t.charge.charge_id, t.charge.status.value)
-    return {"updated": len(results)}
+    retried = svc.retry_unsynced()
+    for c in retried:
+        log.info("reintento Shopify %s → %s", c.charge_id, "ok" if c.shopify_synced else c.sync_error)
+    return {"updated": len(results), "resynced": len([c for c in retried if c.shopify_synced])}
