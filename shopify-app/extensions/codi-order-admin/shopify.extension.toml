@@ -4,6 +4,7 @@ api_version = "2026-10"
 type = "ui_extension"
 name = "Cobros CoDi"
 handle = "codi-order-admin"
+uid = "062f460f-d5c4-de41-91a1-e6a64e3588c0bef13772"
 
 [[extensions.targeting]]
 target = "admin.order-details.block.render"
