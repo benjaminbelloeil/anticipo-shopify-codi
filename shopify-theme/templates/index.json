@@ -1,8 +1,8 @@
 {
   "sections": {
     "aa_home": { "type": "aa-home", "settings": {
-      "heading": "Artesanía mexicana, hecha a pedido.",
-      "subheading": "Aparta tu pieza con un anticipo por CoDi, sin comisiones." } }
+      "heading": "Aparta tu pieza. Paga el resto cuando esté lista.",
+      "subheading": "Anticipo por CoDi desde tu banco, sin tarjeta y sin comisiones." } }
   },
   "order": ["aa_home"]
 }

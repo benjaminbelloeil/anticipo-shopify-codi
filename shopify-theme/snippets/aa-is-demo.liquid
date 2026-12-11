@@ -1,0 +1,2 @@
+{%- comment -%} Imprime "1" si el producto es de prueba (tipo Demo, handle con demo/prueba o precio menor a $1). {%- endcomment -%}
+{%- if product.type == 'Demo' or product.handle contains 'demo' or product.handle contains 'prueba' or product.price < 100 -%}1{%- endif -%}

@@ -10,7 +10,8 @@
       {%- paginate collection.products by 24 -%}
         <div class="aa-grid">
           {%- for product in collection.products -%}
-            {%- if product.handle contains 'demo' -%}{%- continue -%}{%- endif -%}
+            {%- capture is_demo -%}{% render 'aa-is-demo', product: product %}{%- endcapture -%}
+            {%- if is_demo == '1' -%}{%- continue -%}{%- endif -%}
             {% render 'aa-card', product: product %}
           {%- else -%}
             <p style="color:var(--aa-grey)">Aún no hay piezas en esta colección.</p>
@@ -18,7 +19,8 @@
         </div>
         {%- capture demo_cards -%}
           {%- for product in collection.products -%}
-            {%- if product.handle contains 'demo' -%}{% render 'aa-card', product: product %}{%- endif -%}
+            {%- capture is_demo -%}{% render 'aa-is-demo', product: product %}{%- endcapture -%}
+            {%- if is_demo == '1' -%}{% render 'aa-card', product: product %}{%- endif -%}
           {%- endfor -%}
         {%- endcapture -%}
         {%- if demo_cards != blank -%}

@@ -4,7 +4,7 @@
     {%- if product.featured_media -%}
       {{ product.featured_media | image_url: width: 900 | image_tag: loading: 'lazy', alt: product.featured_media.alt, sizes: '(min-width: 860px) 33vw, (min-width: 560px) 50vw, 100vw', widths: '450, 700, 900' }}
     {%- else -%}
-      <div class="aa-placeholder">Foto próximamente</div>
+      <img src="{{ 'anticipo-p-' | append: product.handle | append: '.jpg' | asset_url }}" alt="{{ product.title | escape }}" width="900" height="900" loading="lazy">
     {%- endif -%}
   </div>
   <div class="aa-card__title">{{ product.title }}</div>
