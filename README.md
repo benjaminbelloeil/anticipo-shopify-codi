@@ -123,6 +123,12 @@ El token de Admin API se obtiene con el *client credentials grant*: la app y la 
 |---|---|
 | ![Carrito](docs/screenshots/cart-desktop.jpg) | ![Página de pago](docs/screenshots/pay-page.jpg) |
 
+## Documentos de la entrega
+
+- [Descripción](docs/descripcion.md)
+- [Instrucciones de prueba](docs/instrucciones-de-prueba.md)
+- [Guion del video](docs/guion-video.md)
+
 ## Componentes de terceros y licencia
 
 Ver [docs/component-declaration.md](docs/component-declaration.md) y [docs/image-credits.md](docs/image-credits.md). Código bajo licencia MIT.
