@@ -8,15 +8,15 @@
     </nav>
     <div class="aa-header__icons">
       <a class="aa-icon-btn" href="{{ routes.search_url }}" aria-label="Buscar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       </a>
       <a class="aa-icon-btn" href="{{ routes.cart_url }}" aria-label="Carrito ({{ cart.item_count }})">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
         {%- if cart.item_count > 0 -%}<span class="aa-cart-count">{{ cart.item_count }}</span>{%- endif -%}
       </a>
       <button class="aa-icon-btn aa-menu-toggle" type="button" aria-label="Menú" aria-expanded="false"
         onclick="var n=document.getElementById('aa-mobile-nav');var o=n.hasAttribute('data-open');o?n.removeAttribute('data-open'):n.setAttribute('data-open','');this.setAttribute('aria-expanded',!o)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg>
       </button>
     </div>
   </div>
