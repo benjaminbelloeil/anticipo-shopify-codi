@@ -128,7 +128,7 @@ class ShopifyClient:
 
     def cancel_and_restock(self, order_id: str, note: str) -> None:
         data = self.graphql(
-            "mutation($orderId: ID!, $note: String) { orderCancel(orderId: $orderId, reason: DECLINED,"
+            "mutation($orderId: ID!, $note: String) { orderCancel(orderId: $orderId, reason: OTHER,"
             " restock: true, notifyCustomer: true, staffNote: $note,"
             " refundMethod: { originalPaymentMethodsRefund: false }) {"
             " job { id } orderCancelUserErrors { field message code } } }",
