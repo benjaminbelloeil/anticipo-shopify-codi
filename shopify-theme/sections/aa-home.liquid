@@ -1,7 +1,3 @@
-{%- liquid
-  assign tile_handles = 'plato-talavera-a-mano,alebrije-jaguar-40cm,juego-tazas-talavera,alebrije-de-tu-mascota,rebozo-santa-maria' | split: ','
-  assign tile_lines = 'Pintado a mano en Puebla. Cobalto que no se despinta.|Tallado en copal y pintado punto por punto.|Seis tazas para el café de la mañana.|Mándanos una foto y lo tallamos para ti.|Seda tejida en telar de cintura.' | split: '|'
--%}
 <div class="aa">
   <section class="aa-hero">
     <div class="aa-container aa-hero__content">
@@ -25,119 +21,161 @@
     </ul>
   </section>
 
-  <div class="aa-tiles">
-    {%- for handle in tile_handles -%}
-      {%- assign p = all_products[handle] -%}
-      {%- if p == blank or p.id == blank -%}{%- continue -%}{%- endif -%}
-      {%- liquid
-        assign cls = ''
-        if forloop.first
-          assign cls = 'aa-tile--wide'
-        elsif forloop.index == 3 or forloop.index == 4
-          assign cls = 'aa-dark'
-        endif
-        assign line_index = forloop.index0
-      -%}
-      <div class="aa-tile {{ cls }}">
-        <div class="aa-tile__text">
-          <h3>{{ p.title }}</h3>
-          <p class="aa-tile__line">{{ tile_lines[line_index] }}</p>
-          <div class="aa-tile__meta">
-            <span class="aa-tile__price">{{ p.price | money_without_trailing_zeros }}</span>
-            <a class="aa-link" href="{{ p.url }}">Apartar</a>
+  {%- comment -%} Piezas destacadas: cada pieza aparece una sola vez en la portada (el hero ya usa plato, jaguar y colibrí). {%- endcomment -%}
+  {%- liquid
+    assign feat = all_products['alebrije-de-tu-mascota']
+    assign side_handles = 'juego-tazas-talavera,rebozo-santa-maria,alebrije-conejo' | split: ','
+  -%}
+  <section class="aa-section aa-featured" id="piezas">
+    <div class="aa-container">
+      <div class="aa-head aa-reveal">
+        <div>
+          <h2>Piezas hechas a pedido</h2>
+          <p>Cada una dice cuánto apartas hoy. El resto lo pagas cuando está lista.</p>
+        </div>
+        <a class="aa-link" href="{{ routes.all_products_collection_url }}">Ver todas las piezas</a>
+      </div>
+      <div class="aa-featured__grid">
+        {%- if feat and feat.id -%}
+          {%- capture dep -%}{% render 'aa-deposit', product: feat, mode: 'amount' %}{%- endcapture -%}
+          {%- assign dep = dep | strip | plus: 0 -%}
+          <a class="aa-feature aa-dark aa-reveal" href="{{ feat.url }}">
+            <div class="aa-feature__text">
+              <p class="aa-feature__kicker">Personalizado</p>
+              <h3>{{ feat.title }}</h3>
+              <p class="aa-feature__line">Mándanos una foto de tu mascota y un artesano de Oaxaca la talla en copal y la pinta a mano.</p>
+              <div class="aa-feature__meta">
+                <span class="aa-feature__price">{{ feat.price | money_without_trailing_zeros }}</span>
+                {%- if dep > 0 -%}<span class="aa-feature__dep">Hoy {{ dep | money_without_trailing_zeros }} con CoDi</span>{%- endif -%}
+              </div>
+              <span class="aa-link">Apartar</span>
+            </div>
+            <div class="aa-feature__media">{% render 'aa-cutout', product: feat, sizes: '(min-width: 860px) 40vw, 90vw' %}</div>
+          </a>
+        {%- endif -%}
+        <div class="aa-featured__side">
+          {%- for h in side_handles -%}
+            {%- assign p = all_products[h] -%}
+            {%- if p == blank or p.id == blank -%}{%- continue -%}{%- endif -%}
+            {%- capture dep -%}{% render 'aa-deposit', product: p, mode: 'amount' %}{%- endcapture -%}
+            {%- assign dep = dep | strip | plus: 0 -%}
+            <a class="aa-mini aa-reveal" href="{{ p.url }}">
+              <div class="aa-mini__media">{% render 'aa-cutout', product: p, sizes: '200px' %}</div>
+              <div class="aa-mini__text">
+                <h3>{{ p.title }}</h3>
+                <div class="aa-mini__price">{{ p.price | money_without_trailing_zeros }}</div>
+                <div class="aa-mini__dep">{% if dep > 0 %}Hoy {{ dep | money_without_trailing_zeros }} con CoDi{% else %}Pago completo con CoDi{% endif %}</div>
+              </div>
+            </a>
+          {%- endfor -%}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="aa-how" id="como-funciona">
+    <div class="aa-container">
+      <div class="aa-how__head aa-reveal">
+        <h2>Aparta hoy. Paga el resto cuando esté lista.</h2>
+        <p>Las piezas se hacen a mano y a pedido. Con el anticipo el taller compra materiales y empieza la tuya.</p>
+      </div>
+      <div class="aa-how__grid">
+        <ol class="aa-how__steps">
+          <li class="aa-reveal">
+            <span class="aa-how__num">1</span>
+            <div><h3>Elige tu pieza</h3><p>Cada producto muestra el anticipo: un porcentaje o un monto fijo.</p></div>
+          </li>
+          <li class="aa-reveal">
+            <span class="aa-how__num">2</span>
+            <div><h3>Paga el anticipo con CoDi</h3><p>Escaneas el QR desde la app de tu banco. Sin tarjeta y sin comisiones.</p></div>
+          </li>
+          <li class="aa-reveal">
+            <span class="aa-how__num">3</span>
+            <div><h3>Recibe y paga el resto</h3><p>Cuando el artesano termina, te llega el cobro del saldo por CoDi antes del envío.</p></div>
+          </li>
+        </ol>
+        <div class="aa-phone aa-reveal" aria-hidden="true">
+          <div class="aa-phone__screen">
+            <div class="aa-phone__bar"></div>
+            <p class="aa-phone__label">Anticipo con CoDi</p>
+            <p class="aa-phone__amount">$900.00</p>
+            <p class="aa-phone__order">Plato de Talavera · resto $900 antes del envío</p>
+            <svg class="aa-phone__qr" viewBox="0 0 29 29" shape-rendering="crispEdges">
+              <rect width="29" height="29" fill="#fff"/>
+              <g fill="#111">
+                <path d="M1 1h7v7H1zM21 1h7v7h-7zM1 21h7v7H1z"/>
+                <path fill="#fff" d="M2 2h5v5H2zM22 2h5v5h-5zM2 22h5v5H2z"/>
+                <path d="M3 3h3v3H3zM23 3h3v3h-3zM3 23h3v3H3z"/>
+                <path d="M10 1h1v2h-1zM12 2h2v1h-2zM10 4h3v1h-3zM15 1h2v3h-2zM18 3h1v2h-1zM10 6h1v3h-1zM12 7h3v1h-3zM16 6h2v2h-2zM1 10h2v1H1zM4 10h3v2H4zM9 10h2v2H9zM13 9h2v3h-2zM17 10h3v1h-3zM21 10h2v2h-2zM25 9h3v1h-3zM2 13h1v3H2zM5 14h3v1H5zM10 13h1v2h-1zM12 14h4v1h-4zM18 12h1v3h-1zM20 14h3v1h-3zM24 12h1v4h-1zM26 13h2v2h-2zM1 17h3v1H1zM6 17h2v3H6zM9 17h3v1H9zM14 16h1v3h-1zM16 18h3v1h-3zM21 17h1v2h-1zM23 18h3v1h-3zM27 17h1v3h-1zM10 20h2v2h-2zM13 21h3v1h-3zM17 20h1v3h-1zM20 21h2v1h-2zM23 21h1v3h-1zM10 24h1v4h-1zM12 25h3v1h-3zM16 24h2v2h-2zM19 25h1v3h-1zM21 24h3v1h-3zM25 23h3v2h-3zM12 27h4v1h-4zM21 27h2v1h-2zM25 26h1v2h-1z"/>
+              </g>
+            </svg>
+            <p class="aa-phone__hint">Escanea y confirma en tu banco</p>
           </div>
         </div>
-        <div class="aa-tile__media">
-          {% render 'aa-cutout', product: p, sizes: '(min-width: 860px) 40vw, 90vw' %}
-        </div>
       </div>
-    {%- endfor -%}
-  </div>
-
-  <section class="aa-section" id="como-funciona">
-    <div class="aa-container">
-      <div class="aa-head">
-        <div>
-          <h2>Apartas hoy. Pagas el resto cuando está lista.</h2>
-          <p>Cada pieza se hace a mano y a pedido. Con el anticipo el taller compra materiales y empieza la tuya.</p>
-        </div>
-      </div>
-      <div class="aa-steps">
-        <div class="aa-step">
-          <div class="aa-step__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 9.5 12 4l8 5.5V20H4z"/><path d="M9.5 20v-6h5v6"/></svg></div>
-          <h3>Elige tu pieza</h3>
-          <p>Cada producto dice cuánto es el anticipo: un porcentaje o un monto fijo.</p>
-        </div>
-        <div class="aa-step">
-          <div class="aa-step__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></svg></div>
-          <h3>Paga el anticipo con CoDi</h3>
-          <p>Escaneas el QR o aceptas el cobro en la app de tu banco. Sin tarjeta y sin comisiones.</p>
-        </div>
-        <div class="aa-step">
-          <div class="aa-step__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg></div>
-          <h3>Pagas el resto y la enviamos</h3>
-          <p>Cuando tu pieza está lista te llega el cobro del saldo. En cuanto pagas, sale a tu casa.</p>
-        </div>
+      <div class="aa-facts aa-reveal">
+        <div><strong>0%</strong><span>comisión de tarjeta</span></div>
+        <div><strong>Segundos</strong><span>el pago llega de banco a banco</span></div>
+        <div><strong>Banxico</strong><span>CoDi es el sistema de cobro digital del Banco de México</span></div>
       </div>
     </div>
   </section>
 
-  <section class="aa-section aa-section--soft">
+  <section class="aa-story" id="artesanos">
     <div class="aa-container">
-      <div class="aa-head">
-        <div>
-          <h2>Todas las piezas</h2>
-          <p>Hechas a pedido en talleres familiares de Puebla y Oaxaca.</p>
+      <div class="aa-head aa-reveal"><div><h2>Quién hace tu pieza</h2><p>Talleres familiares que trabajan bajo pedido. Tu anticipo es lo que pone el taller en marcha.</p></div></div>
+      <article class="aa-story__row aa-reveal">
+        <div class="aa-story__media"><img src="{{ 'anticipo-puebla.jpg' | asset_url }}" alt="Fachada cubierta de azulejos de Talavera en Puebla" width="1920" height="1440" loading="lazy"></div>
+        <div class="aa-story__text">
+          <p class="aa-story__eyebrow">Puebla · Talavera</p>
+          <h3>Barro, dos hornadas y pincel.</h3>
+          <p>La Talavera poblana se moldea a mano, se hornea, se esmalta y se pinta con pigmentos minerales antes de una segunda hornada. El azul cobalto es su firma.</p>
+          <p>Por eso un plato o un juego de tazas tarda semanas: se empieza cuando alguien lo aparta.</p>
         </div>
-        <a class="aa-link" href="{{ routes.all_products_collection_url }}">Ver el catálogo</a>
-      </div>
-      <div class="aa-grid">
-        {%- assign shown = 0 -%}
-        {%- for product in collections.all.products limit: 24 -%}
-          {%- capture is_demo -%}{% render 'aa-is-demo', product: product %}{%- endcapture -%}
-          {%- if is_demo == '1' -%}{%- continue -%}{%- endif -%}
-          {%- if shown >= 6 -%}{%- break -%}{%- endif -%}
-          {%- assign shown = shown | plus: 1 -%}
-          {% render 'aa-card', product: product %}
-        {%- endfor -%}
-      </div>
+      </article>
+      <article class="aa-story__row aa-story__row--flip aa-reveal">
+        <div class="aa-story__media"><img src="{{ 'anticipo-oaxaca.jpg' | asset_url }}" alt="Alebrijes de colores en Oaxaca" width="1920" height="1280" loading="lazy"></div>
+        <div class="aa-story__text">
+          <p class="aa-story__eyebrow">Oaxaca · Alebrijes</p>
+          <h3>Copal tallado, punto por punto.</h3>
+          <p>Los alebrijes oaxaqueños se tallan en madera de copal, se dejan secar y se pintan a mano con patrones que pueden llevar días.</p>
+          <p>Si quieres uno de tu mascota, tu foto es el punto de partida.</p>
+        </div>
+      </article>
+      <blockquote class="aa-quote aa-reveal">Cada pieza se empieza cuando tú la apartas.</blockquote>
+      <article class="aa-story__row aa-reveal">
+        <div class="aa-story__media"><img src="{{ 'anticipo-hecho-a-mano.jpg' | asset_url }}" alt="Manos pintando un alebrije" width="1920" height="1280" loading="lazy"></div>
+        <div class="aa-story__text">
+          <p class="aa-story__eyebrow">Hecho a mano</p>
+          <h3>El pago llega completo al taller.</h3>
+          <p>Con CoDi no hay comisiones de tarjeta: lo que pagas va directo de tu banco a la tienda, en segundos.</p>
+          <a class="aa-link" href="{{ routes.all_products_collection_url }}">Ver las piezas</a>
+        </div>
+      </article>
     </div>
   </section>
 
-  <section class="aa-section" id="artesanos">
+  <section class="aa-cta">
     <div class="aa-container">
-      <div class="aa-head"><div><h2>Quién hace tu pieza</h2></div></div>
-      <div class="aa-split">
-        <div class="aa-split__media"><img src="{{ 'anticipo-puebla.jpg' | asset_url }}" alt="Fachada cubierta de azulejos de Talavera en Puebla" width="1920" height="1440" loading="lazy"></div>
-        <div>
-          <h3>Puebla, Talavera</h3>
-          <p>La Talavera se moldea, se hornea dos veces y se pinta a mano con esmaltes minerales. El azul cobalto es su firma.</p>
-          <p>Una vajilla tarda de 3 a 4 semanas. Tu anticipo aparta el barro y el horno para tu pedido.</p>
-          <a class="aa-link" href="{{ routes.all_products_collection_url }}">Ver Talavera</a>
-        </div>
-      </div>
-      <div class="aa-split aa-split--flip">
-        <div class="aa-split__media"><img src="{{ 'anticipo-oaxaca.jpg' | asset_url }}" alt="Alebrijes de colores en un mercado de Oaxaca" width="1920" height="1280" loading="lazy"></div>
-        <div>
-          <h3>Oaxaca, alebrijes</h3>
-          <p>En San Martín Tilcajete y San Antonio Arrazola se tallan en madera de copal y se pintan con pincel fino.</p>
-          <p>¿Quieres uno de tu mascota? Mándanos una foto y el artesano empieza a tallar con tu anticipo.</p>
-          <a class="aa-link" href="{{ routes.all_products_collection_url }}">Ver alebrijes</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="aa-section aa-cta">
-    <div class="aa-container">
-      <div>
-        <h2>El pago va directo al taller.</h2>
-        <p>Con CoDi no hay comisiones de tarjeta: lo que pagas llega completo a quien hace tu pieza.</p>
-      </div>
-      <a class="aa-btn" href="{{ routes.all_products_collection_url }}">Apartar una pieza</a>
+      <h2>Aparta tu pieza con CoDi.</h2>
+      <a class="aa-btn" href="{{ routes.all_products_collection_url }}">Ver piezas</a>
     </div>
   </section>
 </div>
+
+<script>
+  (function () {
+    var els = document.querySelectorAll('.aa-reveal');
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      els.forEach(function (e) { e.classList.add('is-in'); }); return;
+    }
+    document.documentElement.classList.add('aa-js');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -10% 0px' });
+    els.forEach(function (e) { io.observe(e); });
+  })();
+</script>
 
 {% schema %}
 {
