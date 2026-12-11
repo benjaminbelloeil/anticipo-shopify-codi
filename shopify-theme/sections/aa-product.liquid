@@ -1,0 +1,71 @@
+{%- liquid
+  assign deposit_cents = 0
+  capture deposit_raw
+    render 'aa-deposit', product: product, mode: 'amount'
+  endcapture
+  assign deposit_cents = deposit_raw | strip | plus: 0
+  assign variant = product.selected_or_first_available_variant
+  assign rest_cents = variant.price | minus: deposit_cents
+-%}
+<div class="aa">
+  <div class="aa-container aa-product">
+    <div class="aa-gallery">
+      {%- for media in product.media -%}
+        {%- if forloop.first -%}{%- assign load = 'eager' -%}{%- else -%}{%- assign load = 'lazy' -%}{%- endif -%}
+        {{ media | image_url: width: 1400 | image_tag: alt: media.alt, sizes: '(min-width: 860px) 55vw, 100vw', widths: '600, 900, 1400', loading: load }}
+      {%- else -%}
+        <div class="aa-card__media"><div class="aa-placeholder">Foto próximamente</div></div>
+      {%- endfor -%}
+    </div>
+
+    <div class="aa-buy">
+      <div class="aa-crumbs"><a href="{{ routes.all_products_collection_url }}">Piezas</a> / {{ product.vendor }}</div>
+      <h1>{{ product.title }}</h1>
+      <div class="aa-buy__price">{{ variant.price | money }}</div>
+
+      <div class="aa-deposit">
+        {%- if deposit_cents > 0 -%}
+          <strong>{% render 'aa-deposit', product: product, mode: 'label' %}</strong>
+          <p>Se hace a pedido. Hoy apartas con el anticipo y pagas el resto cuando tu pieza está lista.</p>
+          <div class="aa-deposit__rows">
+            <div><span>Hoy, con CoDi</span><span>{{ deposit_cents | money }}</span></div>
+            <div><span>Antes del envío</span><span>{{ rest_cents | money }}</span></div>
+          </div>
+        {%- else -%}
+          <strong>Pago completo con CoDi</strong>
+          <p>Escaneas el QR al terminar tu compra o aceptas el cobro en la app de tu banco.</p>
+        {%- endif -%}
+      </div>
+
+      {%- form 'product', product -%}
+        {%- if product.has_only_default_variant -%}
+          <input type="hidden" name="id" value="{{ variant.id }}">
+        {%- else -%}
+          <select class="aa-variant" name="id" aria-label="Opción">
+            {%- for v in product.variants -%}
+              <option value="{{ v.id }}"{% if v == variant %} selected{% endif %}{% unless v.available %} disabled{% endunless %}>{{ v.title }} · {{ v.price | money }}</option>
+            {%- endfor -%}
+          </select>
+        {%- endif -%}
+        <label class="aa-qty">Cantidad <input type="number" name="quantity" value="1" min="1"></label>
+        <button class="aa-btn aa-btn--block" type="submit"{% unless variant.available %} disabled{% endunless %}>
+          {%- if variant.available -%}Apartar con CoDi{%- else -%}Agotado{%- endif -%}
+        </button>
+      {%- endform -%}
+
+      <div class="aa-perks">
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>Sin tarjeta y sin comisiones</div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>Pieza hecha a mano, solo para ti</div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>Te avisamos cuando esté lista</div>
+      </div>
+
+      {%- if product.description != blank -%}
+        <div class="aa-desc">{{ product.description }}</div>
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{ "name": "Anticipo · Producto", "settings": [] }
+{% endschema %}

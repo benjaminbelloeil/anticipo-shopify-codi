@@ -1,0 +1,36 @@
+{%- comment -%}
+  Calcula el anticipo de un producto a partir de sus etiquetas (igual que el backend):
+  anticipo -> 50% · anticipo-30pct -> 30% · anticipo-500 -> $500 fijo.
+  Uso: {% render 'aa-deposit', product: product, mode: 'label' %} o mode: 'amount' (centavos).
+{%- endcomment -%}
+{%- liquid
+  assign pct = 0
+  assign fixed = 0
+  for tag in product.tags
+    if tag == 'anticipo'
+      assign pct = 50
+    elsif tag contains 'anticipo-' and tag contains 'pct'
+      assign pct = tag | remove: 'anticipo-' | remove: 'pct' | plus: 0
+    elsif tag contains 'anticipo-'
+      assign fixed = tag | remove: 'anticipo-' | plus: 0
+    endif
+  endfor
+  if mode == 'amount'
+    if fixed > 0
+      echo fixed | times: 100
+    elsif pct > 0
+      echo product.price | times: pct | divided_by: 100
+    else
+      echo 0
+    endif
+  else
+    if fixed > 0
+      assign shown = fixed | times: 100 | money_without_trailing_zeros
+      echo 'Anticipo de ' | append: shown | append: ' con CoDi'
+    elsif pct > 0
+      echo 'Anticipo ' | append: pct | append: '% con CoDi'
+    else
+      echo 'Pago completo con CoDi'
+    endif
+  endif
+-%}

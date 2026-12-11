@@ -1,0 +1,6 @@
+{
+  "type": "footer",
+  "name": "t:names.footer",
+  "sections": { "aa_footer": { "type": "aa-footer", "settings": {} } },
+  "order": ["aa_footer"]
+}

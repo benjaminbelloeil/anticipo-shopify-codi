@@ -1,0 +1,53 @@
+<footer class="aa-footer">
+  <div class="aa-container aa-footer__top">
+    <div class="aa-footer__brand">
+      <a class="aa-header__logo" href="{{ routes.root_url }}">Anticipo <span>Artesanías</span></a>
+      <p>Talavera de Puebla y alebrijes de Oaxaca, hechos a pedido. Apartas con un anticipo por CoDi y pagas el resto cuando tu pieza está lista.</p>
+    </div>
+    <div>
+      <h3>Tienda</h3>
+      <ul>
+        <li><a href="{{ routes.all_products_collection_url }}">Todas las piezas</a></li>
+        <li><a href="{{ routes.root_url }}#artesanos">Artesanos</a></li>
+        <li><a href="{{ routes.cart_url }}">Carrito</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Ayuda</h3>
+      <ul>
+        <li><a href="{{ routes.root_url }}#como-funciona">Cómo funciona</a></li>
+        <li>Tiempos: 2 a 6 semanas</li>
+        <li>Envíos a todo México</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Pagos con CoDi</h3>
+      <ul>
+        <li>Sin tarjeta y sin comisiones</li>
+        <li>Pagas desde la app de tu banco</li>
+        <li><a href="https://www.banxico.org.mx/sistemas-de-pago/codi-cobro-digital-banco-me.html" rel="noopener" target="_blank">Qué es CoDi</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Contacto</h3>
+      <ul>
+        <li><a href="mailto:hola@anticipo.mx">hola@anticipo.mx</a></li>
+        <li>55 5555 5555</li>
+        <li>Puebla · Oaxaca</li>
+      </ul>
+    </div>
+  </div>
+  <div class="aa-container aa-footer__bottom">
+    <div>© {{ 'now' | date: '%Y' }} Anticipo Artesanías. Tienda de demostración para el hackathon.</div>
+    <div>Fotos de Wikimedia Commons:
+      <a href="https://commons.wikimedia.org/wiki/File:Talavera_in_Puebla.jpg" rel="noopener">ROberto Carlos Román Don</a>,
+      <a href="https://commons.wikimedia.org/wiki/File:Facade_with_Tiles_(Talaveras)_-_Puebla_-_Mexico_(38963835872).jpg" rel="noopener">Adam Jones (CC BY-SA 2.0)</a>,
+      <a href="https://commons.wikimedia.org/wiki/File:Alebrijes_en_Oaxaca.jpg" rel="noopener">Roberto Galland</a>,
+      <a href="https://commons.wikimedia.org/wiki/File:Arrazola050.jpg" rel="noopener">AlejandroLinaresGarcia</a>,
+      Rick-Al-Fo, Álvaro de la Paz Franco, A01610095 (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="noopener">CC BY-SA 4.0</a>) y Rebeccananonof (CC0).</div>
+  </div>
+</footer>
+
+{% schema %}
+{ "name": "Anticipo · Pie de página", "settings": [] }
+{% endschema %}

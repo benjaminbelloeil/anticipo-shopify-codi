@@ -1,0 +1,13 @@
+{%- comment -%} Tarjeta de producto: imagen cuadrada, nombre, precio y anticipo. {%- endcomment -%}
+<a class="aa-card" href="{{ product.url }}">
+  <div class="aa-card__media">
+    {%- if product.featured_media -%}
+      {{ product.featured_media | image_url: width: 900 | image_tag: loading: 'lazy', alt: product.featured_media.alt, sizes: '(min-width: 860px) 33vw, (min-width: 560px) 50vw, 100vw', widths: '450, 700, 900' }}
+    {%- else -%}
+      <div class="aa-placeholder">Foto próximamente</div>
+    {%- endif -%}
+  </div>
+  <div class="aa-card__title">{{ product.title }}</div>
+  <div class="aa-card__price">{{ product.price | money }}</div>
+  <div class="aa-card__deposit">{% render 'aa-deposit', product: product, mode: 'label' %}</div>
+</a>

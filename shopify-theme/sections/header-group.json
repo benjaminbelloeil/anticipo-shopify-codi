@@ -1,0 +1,6 @@
+{
+  "type": "header",
+  "name": "t:names.header",
+  "sections": { "aa_header": { "type": "aa-header", "settings": {} } },
+  "order": ["aa_header"]
+}

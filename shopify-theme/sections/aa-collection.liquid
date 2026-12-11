@@ -1,0 +1,26 @@
+<div class="aa">
+  <section class="aa-section" style="padding-top: clamp(48px, 6vw, 88px)">
+    <div class="aa-container">
+      <div class="aa-head">
+        <div>
+          <h2>{% if collection.handle == 'all' or collection.title == blank %}Todas las piezas{% else %}{{ collection.title }}{% endif %}</h2>
+          <p>Cada pieza se hace a pedido. Apartas con un anticipo por CoDi y pagas el resto cuando está lista.</p>
+        </div>
+      </div>
+      {%- paginate collection.products by 24 -%}
+        <div class="aa-grid">
+          {%- for product in collection.products -%}
+            {% render 'aa-card', product: product %}
+          {%- else -%}
+            <p style="color:var(--aa-grey)">Aún no hay piezas en esta colección.</p>
+          {%- endfor -%}
+        </div>
+        {%- if paginate.pages > 1 -%}<div style="margin-top:40px">{{ paginate | default_pagination }}</div>{%- endif -%}
+      {%- endpaginate -%}
+    </div>
+  </section>
+</div>
+
+{% schema %}
+{ "name": "Anticipo · Colección", "settings": [] }
+{% endschema %}
