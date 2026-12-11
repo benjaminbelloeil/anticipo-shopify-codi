@@ -1,6 +1,6 @@
 # Créditos de imágenes
 
-**Fotos de producto:** generadas con IA por el autor (Benjamin) [herramienta por confirmar], en `shopify-theme/assets/anticipo-p-*.jpg` y los recortes `anticipo-cut-*.webp`. Ilustran piezas de ejemplo; no son fotos de piezas reales.
+**Fotos de producto:** generadas con IA por el autor (Benjamin) con ChatGPT (OpenAI), en `shopify-theme/assets/anticipo-p-*.jpg` y los recortes `anticipo-cut-*.webp`. Ilustran piezas de ejemplo; no son fotos de piezas reales.
 
 **Portada y secciones:** Wikimedia Commons con licencias libres. Las CC BY-SA piden atribución al autor y enlace a la licencia; este archivo y el pie de la tienda cumplen con eso. Solo se redimensionaron.
 

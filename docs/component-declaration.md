@@ -17,7 +17,7 @@ Hackatón México 2026, a partir del 10 de diciembre de 2026. El historial de gi
 | Fuentes Inter e Inter Tight (Google Fonts) | Tipografía de la tienda, la página de pago y el checkout | SIL Open Font License 1.1 |
 | Especificación Standard Webhooks | Verificación de firma de los webhooks de pey | Apache 2.0 (especificación) |
 | Fotos de Wikimedia Commons | Imágenes de secciones del home | CC BY-SA; autores en `docs/image-credits.md` |
-| Fotos de producto (8 piezas: `anticipo-p-*.jpg` y recortes `anticipo-cut-*.webp`) | Fichas, carrito, checkout y hero | **Generadas con IA** por el autor [herramienta por confirmar]; no son fotos de piezas reales |
+| Fotos de producto (8 piezas: `anticipo-p-*.jpg` y recortes `anticipo-cut-*.webp`) | Fichas, carrito, checkout y hero | **Generadas con IA** por el autor con ChatGPT (OpenAI); no son fotos de piezas reales |
 | Claude Code (Anthropic) | Asistencia de programación, diseño y documentación | Herramienta de IA |
 
 Dependencias de desarrollo (`pytest`, MIT) y herramientas (`git`, Node.js, Python) no forman parte del entregable.
