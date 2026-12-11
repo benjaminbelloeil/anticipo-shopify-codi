@@ -8,6 +8,8 @@ export default function extension() {
 
 const POLL_MS = 3000;
 
+const BRAND_IMAGE = 'https://cdn.shopify.com/s/files/1/1023/3649/5891/t/1/assets/anticipo-cut-alebrije-miniatura-demo.webp';
+
 function money(amount) {
   return new Intl.NumberFormat('es-MX', {style: 'currency', currency: 'MXN'}).format(Number(amount));
 }
@@ -110,22 +112,35 @@ function ChargeView({charge}) {
   }
   return (
     <s-stack gap="base">
-      <s-banner tone="warning" heading={`Tu pedido está apartado hasta que pagues ${money(charge.amount)}`}>
-        <s-text>Tienes {countdown} min para pagar. Si no se recibe el pago, el pedido se cancela solo.</s-text>
-      </s-banner>
-      <s-text>
-        1. Abre la app de tu banco y entra a CoDi. 2. Escanea este código. 3. Confirma el pago: esta página se
-        actualiza sola. Si tu celular tiene CoDi activado, también te llegó la solicitud a tu app bancaria.
-      </s-text>
+      <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
+        <s-stack gap="small-200">
+          <s-text color="subdued">Pagas hoy con CoDi</s-text>
+          <s-heading>{money(charge.amount)}</s-heading>
+          <s-text>Tienes {countdown} min para pagar. Si no llega el pago, el pedido se cancela solo.</s-text>
+        </s-stack>
+        <s-box inlineSize="96px">
+          <s-image src={BRAND_IMAGE} alt="" aspectRatio="1" objectFit="contain" />
+        </s-box>
+      </s-grid>
       {charge.qrString && (
-        <s-qr-code content={charge.qrString} accessibilityLabel="Código QR de cobro CoDi" />
+        <s-box border="base" borderRadius="large" padding="large-200">
+          <s-stack gap="base" alignItems="center">
+            <s-qr-code content={charge.qrString} size="fill" accessibilityLabel="Código QR de cobro CoDi" />
+            <s-text color="subdued">Escanéalo desde la app de tu banco</s-text>
+          </s-stack>
+        </s-box>
       )}
+      <s-ordered-list>
+        <s-list-item>Abre la app de tu banco y entra a CoDi.</s-list-item>
+        <s-list-item>Escanea el código y confirma el pago.</s-list-item>
+        <s-list-item>Esta página se actualiza sola cuando llegue tu pago.</s-list-item>
+      </s-ordered-list>
       {charge.paymentLink && (
         <s-button href={charge.paymentLink} variant="secondary">
           Pagar con link
         </s-button>
       )}
-      <s-text color="subdued">Esperando tu pago… · pago directo de banco a banco, sin comisión</s-text>
+      <s-text color="subdued">Si tu celular tiene CoDi activado, también te llegó la solicitud a tu app bancaria. Pago directo de banco a banco, sin comisión.</s-text>
     </s-stack>
   );
 }
