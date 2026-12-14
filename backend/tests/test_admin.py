@@ -159,3 +159,13 @@ def test_merchant_token_cannot_use_customer_routes():
 
 def test_session_token_accepts_millisecond_timestamps():
     session_token.verify(token(exp=(NOW + 60) * 1000, nbf=(NOW - 5) * 1000, iat=(NOW - 5) * 1000), "cid", "secret", SHOP, now=NOW)
+
+
+def test_customer_account_token_without_sub_can_read_its_order():
+    svc = make_service()
+    paid_deposit(svc)
+    tok = token(sub=None, iss=f"https://{SHOP}/checkouts")
+    resp = admin.handler(event("customer/order", tok=tok, query={"id": "gid://shopify/Order/7"}), None, service=svc, settings=SETTINGS, now=NOW)
+    assert resp["statusCode"] == 200
+    resp = admin.handler(event("charges", tok=tok), None, service=svc, settings=SETTINGS, now=NOW)
+    assert resp["statusCode"] == 403

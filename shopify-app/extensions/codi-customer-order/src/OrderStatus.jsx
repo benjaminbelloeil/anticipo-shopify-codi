@@ -39,7 +39,7 @@ function BalanceCard() {
   const [charges, setCharges] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (!orderId) return undefined;
@@ -49,9 +49,9 @@ function BalanceCard() {
       try {
         const body = await call(`order?id=${encodeURIComponent(orderId)}`);
         setCharges(body.charges || []);
-        setLoadError(false);
+        setLoadError('');
       } catch (err) {
-        setLoadError(true);
+        setLoadError(err.message || 'error');
       }
       if (!stop) timer = setTimeout(poll, POLL_MS);
     }
@@ -67,6 +67,7 @@ function BalanceCard() {
       <s-section heading="Pago con CoDi">
         <s-banner tone="warning" heading="No pudimos cargar tu cobro CoDi">
           <s-text>Recarga la página en unos segundos. Si sigue igual, escríbenos y te mandamos el link de pago.</s-text>
+          <s-text color="subdued">Detalles: {loadError}</s-text>
         </s-banner>
       </s-section>
     ) : null;

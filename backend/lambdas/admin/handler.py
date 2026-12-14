@@ -45,8 +45,11 @@ def handler(event, context, service=None, settings=None, now=None):
 
     # Los tokens de Cuentas de clientes se firman con el mismo secreto: separar los dos mundos.
     customer = str(claims.get("sub") or "")
-    is_customer = customer.startswith("gid://shopify/Customer/")
+    iss = str(claims.get("iss") or "")
+    # Admin: iss .../admin. Cuentas de clientes y checkout: iss .../checkouts (sub solo si Shopify lo incluye).
+    is_customer = customer.startswith("gid://shopify/Customer/") or not iss.endswith("/admin")
     if route.startswith("customer/") != is_customer:
+        log.warning("403 ruta=%s sub=%s iss=%s claves=%s", route, customer[:40], str(claims.get("iss"))[:60], sorted(claims))
         return respond(403, {"error": "no autorizado"})
 
     svc = service or build_service(s)
@@ -79,7 +82,9 @@ def customer_route(route, method, event, svc, base, customer):
             oid = order_gid(json.loads(raw_body(event) or b"{}").get("orderId"))
         else:
             return respond(404, {"error": "ruta no encontrada"})
-        if svc.shopify.order_customer_id(oid) != customer:
+        owner = svc.shopify.order_customer_id(oid) if customer else None
+        if customer and owner != customer:
+            log.warning("403 pedido %s: dueño=%s token=%s", oid, owner, customer)
             return respond(403, {"error": "este pedido no es tuyo"})
         if route == "customer/order":
             charges = sorted(svc.store.for_order(svc.shop, oid), key=lambda c: c.expires_at)
