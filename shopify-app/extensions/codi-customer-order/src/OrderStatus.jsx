@@ -100,13 +100,19 @@ function BalanceCard() {
   }
 
   const open = balance && balance.status === 'PENDING' && balance.expiresAt > Date.now() / 1000;
+  const total = shopify.order.value?.totalPrice?.amount ?? shopify.cost?.totalAmount?.value?.amount;
+  const rest = total != null ? Number(total) - Number(deposit.amount) : null;
   return (
     <s-section heading="Paga el resto con CoDi">
       <s-stack gap="base">
-        <s-banner tone="success" heading={`Anticipo pagado: ${money(deposit.amount)}`} />
-        <s-text>Tu pieza ya está en el taller. Paga el resto desde la app de tu banco, sin tarjeta y sin comisiones.</s-text>
+        <s-text color="subdued">
+          Anticipo pagado {money(deposit.amount)}{rest != null && rest > 0 ? ` · Restante ${money(rest)}` : ''}
+        </s-text>
         {open ? <PendingBalance charge={balance} /> : (
-          <s-button variant="primary" loading={busy} onClick={start}>Pagar el resto con CoDi</s-button>
+          <s-stack gap="small-200">
+            <s-text>Tu pieza ya está en el taller. Paga el resto desde la app de tu banco, sin tarjeta y sin comisiones.</s-text>
+            <s-button variant="primary" inlineSize="fill" loading={busy} onClick={start}>Pagar el resto con CoDi</s-button>
+          </s-stack>
         )}
         {error && <s-banner tone="critical" heading={error} />}
       </s-stack>
@@ -117,26 +123,21 @@ function BalanceCard() {
 function PendingBalance({charge}) {
   const countdown = useCountdown(charge.expiresAt);
   return (
-    <s-stack gap="base">
-      <s-stack gap="small-200">
-        <s-text color="subdued">Pagas ahora con CoDi</s-text>
-        <s-heading>{money(charge.amount)}</s-heading>
-        <s-text>Tienes {countdown} min para pagar.</s-text>
-      </s-stack>
-      {charge.qrString && (
-        <s-box border="base" borderRadius="large" padding="large-200">
-          <s-stack gap="base" alignItems="center">
+    <s-box background="subdued" borderRadius="large" padding="large">
+      <s-stack gap="base" alignItems="center">
+        <s-stack gap="none" alignItems="center">
+          <s-text color="subdued">Pagas ahora con CoDi</s-text>
+          <s-heading>{money(charge.amount)}</s-heading>
+        </s-stack>
+        {charge.qrString && (
+          <s-box background="base" borderRadius="base" padding="base" inlineSize="200px">
             <s-qr-code content={charge.qrString} size="fill" accessibilityLabel="Código QR de cobro CoDi" />
-            <s-text color="subdued">Escanéalo desde la app de tu banco</s-text>
-          </s-stack>
-        </s-box>
-      )}
-      <s-ordered-list>
-        <s-list-item>Abre la app de tu banco y entra a CoDi.</s-list-item>
-        <s-list-item>Escanea el código y confirma el pago.</s-list-item>
-        <s-list-item>Esta sección se actualiza sola cuando llegue tu pago.</s-list-item>
-      </s-ordered-list>
-      {charge.payUrl && <s-button href={charge.payUrl} target="_blank" variant="secondary">Abrir página de pago</s-button>}
-    </s-stack>
+          </s-box>
+        )}
+        <s-text color="subdued">Abre tu app bancaria → CoDi → escanea</s-text>
+        <s-text color="subdued">Esperando tu pago · vence en {countdown}</s-text>
+        {charge.payUrl && <s-link href={charge.payUrl} target="_blank">Abrir página de pago</s-link>}
+      </s-stack>
+    </s-box>
   );
 }
