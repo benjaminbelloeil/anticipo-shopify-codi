@@ -18,6 +18,7 @@ from sync_products import client, load_env  # noqa: E402
 
 LOGO_URL = "https://cdn.shopify.com/s/files/1/1023/3649/5891/t/1/assets/anticipo-logo-checkout.png?v=1"
 LOGO_ALT = "Anticipo Artesanías"
+FAVICON_URL = "https://cdn.shopify.com/s/files/1/1023/3649/5891/t/1/assets/anticipo-favicon-512.png?v=1"
 
 COBALT, NIGHT, INK, SOFT = "#1E3A8A", "#172E6E", "#111111", "#F5F5F7"
 
@@ -44,8 +45,9 @@ DESIGN = {
 }
 
 
-def customizations(media_id: str) -> dict:
+def customizations(media_id: str, favicon_id: str) -> dict:
     return {
+        "favicon": {"mediaImageId": favicon_id},
         "header": {"alignment": "START", "colorScheme": "COLOR_SCHEME1", "divided": True,
                    "logo": {"image": {"mediaImageId": media_id}, "maxWidth": 240}},
         "main": {"colorScheme": "COLOR_SCHEME1"},
@@ -65,14 +67,14 @@ UPSERT = """mutation($id: ID!, $input: CheckoutBrandingInput!) { checkoutBrandin
 READ = """query($id: ID!) { checkoutBranding(checkoutProfileId: $id) {
   designSystem { cornerRadius { base large small } typography { primary { name } secondary { name } }
     colors { schemes { scheme1 { base { background text accent } primaryButton { background text } } scheme2 { base { background } } } } }
-  customizations { header { alignment logo { image { url } maxWidth } } orderSummary { colorScheme } primaryButton { cornerRadius } } } }"""
+  customizations { favicon { image { url } } header { alignment logo { image { url } maxWidth } } orderSummary { colorScheme } primaryButton { cornerRadius } } } }"""
 
 
-def logo_media_id(c) -> str:
-    found = c.graphql(FIND_FILE, {"q": "filename:anticipo-logo-checkout* media_type:IMAGE"})["files"]["nodes"]
+def logo_media_id(c, url: str = LOGO_URL, prefix: str = "anticipo-logo-checkout") -> str:
+    found = c.graphql(FIND_FILE, {"q": f"filename:{prefix}* media_type:IMAGE"})["files"]["nodes"]
     if found:
         return found[0]["id"]
-    res = c.graphql(CREATE_FILE, {"files": [{"originalSource": LOGO_URL, "alt": LOGO_ALT, "contentType": "IMAGE"}]})["fileCreate"]
+    res = c.graphql(CREATE_FILE, {"files": [{"originalSource": url, "alt": LOGO_ALT, "contentType": "IMAGE"}]})["fileCreate"]
     if res["userErrors"]:
         raise SystemExit(f"fileCreate: {res['userErrors']}")
     fid = res["files"][0]["id"]
@@ -92,7 +94,8 @@ def main() -> None:
     profiles = c.graphql(PROFILES, {})["checkoutProfiles"]["nodes"]
     profile = next((p for p in profiles if p["isPublished"]), profiles[0])
     media_id = logo_media_id(c)
-    res = c.graphql(UPSERT, {"id": profile["id"], "input": {"designSystem": DESIGN, "customizations": customizations(media_id)}})
+    favicon_id = logo_media_id(c, FAVICON_URL, "anticipo-favicon-512")
+    res = c.graphql(UPSERT, {"id": profile["id"], "input": {"designSystem": DESIGN, "customizations": customizations(media_id, favicon_id)}})
     errs = res["checkoutBrandingUpsert"]["userErrors"]
     print("checkoutBrandingUpsert:", "OK" if not errs else errs)
     print(json.dumps(c.graphql(READ, {"id": profile["id"]})["checkoutBranding"], indent=1, ensure_ascii=False))

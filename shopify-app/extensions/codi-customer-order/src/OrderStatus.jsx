@@ -72,7 +72,10 @@ function BalanceCard() {
       const body = await call('balance', {method: 'POST', body: JSON.stringify({orderId})});
       setCharges((cs) => [...(cs || []).filter((c) => c.id !== body.charge.id), body.charge]);
     } catch (err) {
-      setError(err.message);
+      setError(/no es tuyo|no autorizado|sesión/i.test(err.message)
+        ? 'No pudimos verificar tu cuenta. Recarga la página e inténtalo de nuevo.'
+        : /ya está pagado|saldo pendiente/i.test(err.message) ? err.message
+        : 'No pudimos crear el cobro en este momento. Inténtalo de nuevo en unos segundos.');
     }
     setBusy(false);
   }
@@ -89,7 +92,8 @@ function BalanceCard() {
   return (
     <s-section heading="Paga el resto con CoDi">
       <s-stack gap="base">
-        <s-text>Anticipo pagado: {money(deposit.amount)}. Paga el resto desde la app de tu banco, sin tarjeta y sin comisiones.</s-text>
+        <s-banner tone="success" heading={`Anticipo pagado: ${money(deposit.amount)}`} />
+        <s-text>Tu pieza ya está en el taller. Paga el resto desde la app de tu banco, sin tarjeta y sin comisiones.</s-text>
         {open ? <PendingBalance charge={balance} /> : (
           <s-button variant="primary" loading={busy} onClick={start}>Pagar el resto con CoDi</s-button>
         )}
@@ -116,8 +120,12 @@ function PendingBalance({charge}) {
           </s-stack>
         </s-box>
       )}
+      <s-ordered-list>
+        <s-list-item>Abre la app de tu banco y entra a CoDi.</s-list-item>
+        <s-list-item>Escanea el código y confirma el pago.</s-list-item>
+        <s-list-item>Esta sección se actualiza sola cuando llegue tu pago.</s-list-item>
+      </s-ordered-list>
       {charge.payUrl && <s-button href={charge.payUrl} target="_blank" variant="secondary">Abrir página de pago</s-button>}
-      <s-text color="subdued">Esta sección se actualiza sola cuando llegue tu pago.</s-text>
     </s-stack>
   );
 }
