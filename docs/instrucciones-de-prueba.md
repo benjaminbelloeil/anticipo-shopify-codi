@@ -26,9 +26,12 @@ dinero real. Los productos de prueba cuestan $0.01 y $0.02 MXN.
 2. Cómpralo igual que en el paso 2 y paga el anticipo de $0.01 con el QR.
 3. La página de agradecimiento confirma el anticipo. En el admin, el pedido muestra el anticipo registrado y el
    saldo pendiente.
-4. Para cobrar el resto (requiere acceso de staff a la tienda; si no lo tienes, mira el video): en el admin abre
-   el pedido. En el bloque **Cobros CoDi** pulsa **Cobrar resto por CoDi**. Se genera un link público
-   (`/pay/{id}`) con el QR del saldo. Ábrelo, paga $0.01 y el pedido queda pagado.
+4. **El cliente paga el resto:** en la tienda, entra a tu cuenta (icono de persona → **Pedidos**) con el mismo
+   correo del pedido y abre el pedido. En el bloque **Paga el resto con CoDi** pulsa **Pagar el resto con CoDi**,
+   escanea el QR y paga $0.01. El bloque cambia a "¡Pago recibido!" y el pedido queda **Pagado**.
+5. **O el comercio lo cobra** (requiere acceso de staff): en el admin abre el pedido, en el bloque **Cobros CoDi**
+   pulsa **Cobrar resto por CoDi**. Se genera un link público (`/pay/{id}`) con el QR del saldo para mandarlo
+   por WhatsApp.
 
 ## 4. Vencimiento (opcional)
 
@@ -41,8 +44,8 @@ inventario y avisa al cliente por correo.
 - `infra/`: stack de AWS CDK (Python) con Lambda, API Gateway, DynamoDB y EventBridge.
 - `backend/lambdas/`: `create_charge` (webhook de Shopify → cobro en pey), `pey_webhook` (resultado),
   `sweeper` (conciliación y vencimientos), `status`, `pay` y `admin`.
-- `backend/tests/`: 55 pruebas unitarias. Corre `python -m pytest` (no necesitan AWS ni red).
-- `shopify-app/`: app de Shopify con las extensiones de agradecimiento y del admin.
+- `backend/tests/`: 65 pruebas unitarias. Corre `python -m pytest` (no necesitan AWS ni red).
+- `shopify-app/`: app de Shopify con las extensiones de agradecimiento, cuenta del cliente y admin.
 
 ## Notas
 

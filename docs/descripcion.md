@@ -20,8 +20,9 @@ resto. Lo probamos en una tienda real de artesanías mexicanas (anticipo-artesan
    registramos el anticipo en Shopify. La página de agradecimiento se actualiza sola.
 3. **Conciliación.** Una Lambda programada consulta `GET /transaction/api-key` para recuperar pagos cuyo
    webhook se perdió. También vence los cobros sin pagar: cancela el pedido y regresa el inventario.
-4. **Cobro del resto.** Desde el pedido en el admin de Shopify, el comercio pulsa "Cobrar resto por CoDi". Se
-   crea un segundo cobro (QR, push y link público para WhatsApp) y, al pagarse, el pedido queda liquidado.
+4. **Cobro del resto.** El cliente lo paga desde su cuenta en la tienda (bloque "Paga el resto con CoDi" en el
+   pedido), o el comercio pulsa "Cobrar resto por CoDi" en el admin. Se crea un segundo cobro (QR, push y link
+   público para WhatsApp) y, al pagarse, el pedido queda liquidado.
 
 Probado con dinero real: un pago desde HSBC por QR marcó el pedido como pagado en segundos.
 
@@ -36,4 +37,4 @@ Probado con dinero real: un pago desde HSBC por QR marcó el pedido como pagado 
 ## Tecnología
 
 AWS CDK (Python): 6 Lambdas en Python 3.12, API Gateway, DynamoDB y EventBridge. Shopify app con extensiones
-(checkout UI y admin) y un tema a la medida. Código: https://github.com/benjaminbelloeil/anticipo-shopify-codi
+(página de agradecimiento, cuenta del cliente y admin) y un tema a la medida. Código: https://github.com/benjaminbelloeil/anticipo-shopify-codi
