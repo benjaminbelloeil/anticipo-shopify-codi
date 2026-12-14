@@ -155,3 +155,7 @@ def test_merchant_token_cannot_use_customer_routes():
     svc = make_service()
     resp = admin.handler(event("customer/order", query={"id": "7"}), None, service=svc, settings=SETTINGS, now=NOW)
     assert resp["statusCode"] == 403
+
+
+def test_session_token_accepts_millisecond_timestamps():
+    session_token.verify(token(exp=(NOW + 60) * 1000, nbf=(NOW - 5) * 1000, iat=(NOW - 5) * 1000), "cid", "secret", SHOP, now=NOW)

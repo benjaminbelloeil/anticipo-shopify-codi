@@ -15,6 +15,12 @@ def _b64(part: str) -> bytes:
     return base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))
 
 
+def _secs(value) -> float:
+    """Algunos tokens traen las fechas en milisegundos; se normalizan a segundos."""
+    value = float(value or 0)
+    return value / 1000 if value > 1e11 else value
+
+
 def verify(token: str, client_id: str, client_secret: str, shop: str,
            now: Optional[float] = None, leeway: int = 10) -> dict:
     """Devuelve el payload si la firma, la vigencia, la audiencia y la tienda son válidas."""
@@ -31,8 +37,9 @@ def verify(token: str, client_id: str, client_secret: str, shop: str,
     if not hmac.compare_digest(expected, sig):
         raise InvalidToken("firma inválida")
     now = time.time() if now is None else now
-    if now > payload.get("exp", 0) + leeway or now < payload.get("nbf", 0) - leeway:
-        raise InvalidToken("token vencido")
+    exp, nbf = _secs(payload.get("exp", 0)), _secs(payload.get("nbf", 0))
+    if now > exp + leeway or now < nbf - leeway:
+        raise InvalidToken(f"token vencido (now={int(now)} exp={payload.get('exp')} nbf={payload.get('nbf')} iat={payload.get('iat')})")
     if payload.get("aud") != client_id:
         raise InvalidToken("audiencia inválida")
     if payload.get("dest", "").replace("https://", "").rstrip("/") != shop:
