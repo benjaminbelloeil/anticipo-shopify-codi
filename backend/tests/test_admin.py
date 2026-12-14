@@ -118,3 +118,40 @@ def test_pay_page_html_and_json():
                                    "queryStringParameters": {"format": "json"}}, None, service=svc)["body"])
     assert data["status"] == "PENDING" and data["qrString"] == "codi://fake"
     assert pay.handler({"pathParameters": {"id": "nope!"}}, None, service=svc)["statusCode"] == 404
+
+
+CUSTOMER = "gid://shopify/Customer/55"
+
+
+def test_customer_can_request_balance_for_own_order():
+    svc = make_service()
+    paid_deposit(svc)
+    svc.shopify.customer_id = CUSTOMER
+    resp = admin.handler(event("customer/balance", "POST", tok=token(sub=CUSTOMER), body={"orderId": "gid://shopify/Order/7"}),
+                         None, service=svc, settings=SETTINGS, now=NOW)
+    assert resp["statusCode"] == 200
+    assert json.loads(resp["body"])["charge"]["kind"] == "BALANCE"
+    resp = admin.handler(event("customer/order", tok=token(sub=CUSTOMER), query={"id": "gid://shopify/Order/7"}),
+                         None, service=svc, settings=SETTINGS, now=NOW)
+    assert {c["kind"] for c in json.loads(resp["body"])["charges"]} == {"DEPOSIT", "BALANCE"}
+
+
+def test_customer_cannot_touch_someone_elses_order():
+    svc = make_service()
+    paid_deposit(svc)
+    svc.shopify.customer_id = "gid://shopify/Customer/99"
+    resp = admin.handler(event("customer/balance", "POST", tok=token(sub=CUSTOMER), body={"orderId": "gid://shopify/Order/7"}),
+                         None, service=svc, settings=SETTINGS, now=NOW)
+    assert resp["statusCode"] == 403
+
+
+def test_customer_token_cannot_use_merchant_routes():
+    svc = make_service()
+    resp = admin.handler(event("charges", tok=token(sub=CUSTOMER)), None, service=svc, settings=SETTINGS, now=NOW)
+    assert resp["statusCode"] == 403
+
+
+def test_merchant_token_cannot_use_customer_routes():
+    svc = make_service()
+    resp = admin.handler(event("customer/order", query={"id": "7"}), None, service=svc, settings=SETTINGS, now=NOW)
+    assert resp["statusCode"] == 403

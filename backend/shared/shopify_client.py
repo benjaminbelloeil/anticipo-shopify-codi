@@ -108,6 +108,10 @@ class ShopifyClient:
         )
         self._check(data["orderMarkAsPaid"])
 
+    def order_customer_id(self, order_id: str):
+        data = self.graphql("query($id: ID!) { order(id: $id) { customer { id } } }", {"id": order_id})["order"] or {}
+        return (data.get("customer") or {}).get("id")
+
     def payment_state(self, order_id: str) -> dict:
         data = self.graphql("query($id: ID!) { order(id: $id) { displayFinancialStatus totalReceivedSet { shopMoney { amount } } } }",
                             {"id": order_id})["order"]

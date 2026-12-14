@@ -1,0 +1,15 @@
+api_version = "2026-10"
+
+[[extensions]]
+type = "ui_extension"
+name = "Paga el resto con CoDi"
+handle = "codi-customer-order"
+uid = "4acfc9db-199e-251e-2704-c92095960b2e9f27cc1d"
+
+[[extensions.targeting]]
+target = "customer-account.order-status.block.render"
+module = "./src/OrderStatus.jsx"
+
+[extensions.capabilities]
+network_access = true
+api_access = true

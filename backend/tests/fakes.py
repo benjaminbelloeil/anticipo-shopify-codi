@@ -29,6 +29,7 @@ class FakeShopify:
         self.deposit_ok = True
         self.received = Decimal("0")
         self.status = "PENDING"
+        self.customer_id = None
 
     def product_tags(self, order_id):
         return self.tags
@@ -39,6 +40,9 @@ class FakeShopify:
     def mark_paid(self, order_id):
         self.calls.append(("mark_paid", order_id))
         self.status = "PAID"
+
+    def order_customer_id(self, order_id):
+        return self.customer_id
 
     def payment_state(self, order_id):
         return {"status": self.status, "received": self.received}
