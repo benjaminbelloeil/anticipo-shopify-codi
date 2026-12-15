@@ -131,6 +131,14 @@ El token de Admin API se obtiene con el *client credentials grant*: la app y la 
 - El push de CoDi solo llega si el teléfono del cliente está registrado en CoDi en Banxico. Si no, el QR funciona igual y el error no detiene el cobro.
 - Los pagos con método manual muestran la página de agradecimiento antes del pago. Por eso esa página dice "Falta un paso: paga con CoDi" con cuenta regresiva.
 
+## Lado del taller (admin de Shopify)
+
+En cada pedido, el bloque **Cobros CoDi** muestra el estado, lo pagado y lo pendiente, el ahorro contra la comisión de tarjeta y, cuando la pieza está lista, el cobro del resto con un botón para mandarlo por WhatsApp.
+
+| Resto pendiente: enviar por WhatsApp | Pedido pagado completo |
+|---|---|
+| ![Bloque Cobros CoDi con WhatsApp](docs/screenshots/ux-admin-resto.png) | ![Bloque Cobros CoDi pagado](docs/screenshots/ux-admin-pagado.png) |
+
 ## Capturas
 
 | Carrito con anticipo | Página de pago CoDi |
