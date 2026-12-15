@@ -33,7 +33,8 @@ async function api(path, options = {}) {
 // Nombre, teléfono y producto del pedido para el mensaje de WhatsApp (API directa del admin).
 async function orderContact(orderId) {
   const query = `query($id: ID!) { order(id: $id) { phone customer { firstName phone }
-    billingAddress { firstName phone } shippingAddress { phone } lineItems(first: 1) { nodes { title } } } }`;
+    billingAddress { firstName phone } shippingAddress { phone } lineItems(first: 1) { nodes { title } }
+    totalPriceSet { shopMoney { amount } } } }`;
   const res = await fetch('shopify:admin/api/graphql.json', {
     method: 'POST',
     body: JSON.stringify({query, variables: {id: orderId}}),
@@ -46,14 +47,23 @@ async function orderContact(orderId) {
     name: o.customer?.firstName || o.billingAddress?.firstName || '',
     phone: digits.length >= 10 ? `52${digits.slice(-10)}` : '',
     product: o.lineItems?.nodes?.[0]?.title || '',
+    total: o.totalPriceSet?.shopMoney?.amount ?? null,
   };
 }
 
-function whatsappUrl(contact, charge) {
+function whatsappText(contact, charge) {
   const hola = contact.name ? `Hola ${contact.name}` : 'Hola';
   const pieza = contact.product ? `tu pieza «${contact.product}»` : 'tu pieza';
-  const text = `${hola}, ${pieza} ya está lista 🎉 Paga el resto (${money(charge.amount)}) con CoDi aquí: ${charge.payUrl}`;
-  return `https://wa.me/${contact.phone || ''}?text=${encodeURIComponent(text)}`;
+  return `${hola}, ${pieza} ya está lista 🎉 Paga el resto (${money(charge.amount)}) con CoDi aquí: ${charge.payUrl}`;
+}
+
+function whatsappUrl(contact, charge) {
+  return `https://wa.me/${contact.phone || ''}?text=${encodeURIComponent(whatsappText(contact, charge))}`;
+}
+
+// Comisión típica de tarjeta en México: 3.6% + $3 MXN, más IVA (estimado).
+function cardFee(amount) {
+  return (Number(amount) * 0.036 + 3) * 1.16;
 }
 
 function OrderBlock() {
@@ -117,53 +127,94 @@ function OrderBlock() {
   const openBalance = balances.find((c) => c.status === 'PENDING');
   const paidBalance = balances.find((c) => c.status === 'PAID');
   const canChargeBalance = deposit?.status === 'PAID' && !openBalance && !paidBalance;
+  const paid = charges.filter((c) => c.status === 'PAID');
+  const paidTotal = paid.reduce((sum, c) => sum + Number(c.amount), 0);
+  const orderTotal = contact.total != null ? Number(contact.total) : null;
+  const pending = orderTotal != null ? Math.max(0, orderTotal - paidTotal) : null;
+  const saved = paid.reduce((sum, c) => sum + cardFee(c.amount), 0);
+  const header = paidBalance || (!deposit && paid.length)
+    ? {label: 'Pagado completo', tone: 'success'}
+    : deposit?.status === 'PAID'
+      ? {label: openBalance ? 'Resto enviado' : 'Anticipo pagado · resto pendiente', tone: 'warning'}
+      : {label: 'Esperando pago', tone: 'info'};
 
   return (
     <s-admin-block heading="Cobros CoDi">
       <s-stack direction="block" gap="base">
-        {charges.map((c) => (
-          <s-stack key={c.id} direction="inline" gap="base" justifyContent="space-between" alignItems="center">
-            <s-text>
-              {KIND[c.kind] || c.kind}: <s-text type="strong">{money(c.amount)}</s-text>
-            </s-text>
-            <s-badge tone={STATUS[c.status]?.tone}>{STATUS[c.status]?.label || c.status}</s-badge>
-          </s-stack>
-        ))}
+        <s-stack direction="inline" gap="small-200" alignItems="center">
+          <s-badge tone={header.tone}>{header.label}</s-badge>
+          {saved > 0 && <s-text color="subdued">Ahorro vs tarjeta ≈ {money(saved)}</s-text>}
+        </s-stack>
 
-        {openBalance && (
-          <s-banner tone="info" heading="Cobro del resto enviado">
-            <s-stack direction="block" gap="small-200">
-              <s-text>
-                Si el cliente tiene CoDi en su celular, ya le llegó la solicitud. Si no, mándale este link para
-                que escanee el QR:
-              </s-text>
-              <s-link href={openBalance.payUrl} target="_blank">{openBalance.payUrl}</s-link>
+        <s-box background="subdued" borderRadius="base" padding="base">
+          <s-grid gridTemplateColumns="1fr 1fr 1fr" gap="base">
+            <s-stack direction="block" gap="small-100">
+              <s-text color="subdued">Total</s-text>
+              <s-text type="strong">{orderTotal != null ? money(orderTotal) : '—'}</s-text>
             </s-stack>
-          </s-banner>
-        )}
+            <s-stack direction="block" gap="small-100">
+              <s-text color="subdued">Pagado con CoDi</s-text>
+              <s-text type="strong">{money(paidTotal)}</s-text>
+            </s-stack>
+            <s-stack direction="block" gap="small-100">
+              <s-text color="subdued">Pendiente</s-text>
+              <s-text type="strong">{pending != null ? money(pending) : '—'}</s-text>
+            </s-stack>
+          </s-grid>
+        </s-box>
+
+        <s-stack direction="block" gap="small-200">
+          {charges.map((c) => (
+            <s-stack key={c.id} direction="inline" gap="base" justifyContent="space-between" alignItems="center">
+              <s-text>
+                {KIND[c.kind] || c.kind} · <s-text type="strong">{money(c.amount)}</s-text>
+              </s-text>
+              <s-badge tone={STATUS[c.status]?.tone}>{STATUS[c.status]?.label || c.status}</s-badge>
+            </s-stack>
+          ))}
+        </s-stack>
 
         {openBalance && openBalance.payUrl && (
-          <s-button variant="primary" href={whatsappUrl(contact, openBalance)} target="_blank">
-            {contact.phone ? 'Enviar por WhatsApp' : 'Enviar por WhatsApp (elige el chat)'}
-          </s-button>
+          <s-box border="base" borderRadius="base" padding="base">
+            <s-stack direction="block" gap="base">
+              <s-stack direction="block" gap="small-100">
+                <s-text type="strong">Manda el cobro del resto al cliente</s-text>
+                <s-text color="subdued">
+                  Si su celular tiene CoDi, ya le llegó la solicitud a su banco. Mándale también el link por WhatsApp.
+                </s-text>
+              </s-stack>
+              <s-box background="subdued" borderRadius="base" padding="base">
+                <s-text color="subdued">{whatsappText(contact, openBalance)}</s-text>
+              </s-box>
+              <s-stack direction="inline" gap="small-200">
+                <s-button variant="primary" href={whatsappUrl(contact, openBalance)} target="_blank">
+                  {contact.phone ? 'Enviar por WhatsApp' : 'Enviar por WhatsApp (elige el chat)'}
+                </s-button>
+                <s-button href={openBalance.payUrl} target="_blank">Ver página de pago</s-button>
+              </s-stack>
+              <s-text-field label="Link de pago (para copiar)" value={openBalance.payUrl} readOnly />
+            </s-stack>
+          </s-box>
         )}
 
         {paidBalance && (
           <s-banner tone="success" heading="Pedido pagado completo con CoDi">
-            <s-text>No hay saldo pendiente, así que no hay cobro que enviar por WhatsApp.</s-text>
+            <s-text>No hay saldo pendiente. El taller recibió el 100% de banco a banco.</s-text>
           </s-banner>
         )}
 
         {canChargeBalance && (
-          <s-stack direction="block" gap="small-200">
-            <s-button variant="primary" onClick={chargeBalance} loading={busy}>
-              Cobrar resto por CoDi
-            </s-button>
-            <s-text color="subdued">
-              Crea el cobro del resto (QR, notificación al banco del cliente y link). Después aparece el botón
-              "Enviar por WhatsApp" con el mensaje listo.
-            </s-text>
-          </s-stack>
+          <s-box border="base" borderRadius="base" padding="base">
+            <s-stack direction="block" gap="small-200">
+              <s-text type="strong">¿La pieza ya está lista?</s-text>
+              <s-text color="subdued">
+                Crea el cobro del resto: QR, notificación al banco del cliente y un link para mandarle por WhatsApp.
+              </s-text>
+              <s-button variant="primary" onClick={chargeBalance} loading={busy}>
+                Cobrar resto por CoDi
+              </s-button>
+            </s-stack>
+          </s-box>
         )}
 
         {deposit && deposit.status !== 'PAID' && (
