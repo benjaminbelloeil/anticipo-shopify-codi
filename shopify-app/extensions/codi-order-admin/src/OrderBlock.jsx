@@ -30,11 +30,43 @@ async function api(path, options = {}) {
   return body;
 }
 
+// Nombre, teléfono y producto del pedido para el mensaje de WhatsApp (API directa del admin).
+async function orderContact(orderId) {
+  const query = `query($id: ID!) { order(id: $id) { phone customer { firstName phone }
+    billingAddress { firstName phone } shippingAddress { phone } lineItems(first: 1) { nodes { title } } } }`;
+  const res = await fetch('shopify:admin/api/graphql.json', {
+    method: 'POST',
+    body: JSON.stringify({query, variables: {id: orderId}}),
+  });
+  const o = (await res.json())?.data?.order;
+  if (!o) return {};
+  const raw = o.phone || o.customer?.phone || o.billingAddress?.phone || o.shippingAddress?.phone || '';
+  const digits = raw.replace(/\D/g, '');
+  return {
+    name: o.customer?.firstName || o.billingAddress?.firstName || '',
+    phone: digits.length >= 10 ? `52${digits.slice(-10)}` : '',
+    product: o.lineItems?.nodes?.[0]?.title || '',
+  };
+}
+
+function whatsappUrl(contact, charge) {
+  const hola = contact.name ? `Hola ${contact.name}` : 'Hola';
+  const pieza = contact.product ? `tu pieza «${contact.product}»` : 'tu pieza';
+  const text = `${hola}, ${pieza} ya está lista 🎉 Paga el resto (${money(charge.amount)}) con CoDi aquí: ${charge.payUrl}`;
+  return `https://wa.me/${contact.phone || ''}?text=${encodeURIComponent(text)}`;
+}
+
 function OrderBlock() {
   const orderId = shopify.data.selected?.[0]?.id;
   const [charges, setCharges] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [contact, setContact] = useState({});
+
+  useEffect(() => {
+    if (!orderId) return;
+    orderContact(orderId).then(setContact).catch(() => setContact({}));
+  }, [orderId]);
 
   async function load() {
     try {
@@ -108,6 +140,12 @@ function OrderBlock() {
               <s-link href={openBalance.payUrl} target="_blank">{openBalance.payUrl}</s-link>
             </s-stack>
           </s-banner>
+        )}
+
+        {openBalance && openBalance.payUrl && (
+          <s-button variant="primary" href={whatsappUrl(contact, openBalance)} target="_blank">
+            {contact.phone ? 'Enviar por WhatsApp' : 'Enviar por WhatsApp (elige el chat)'}
+          </s-button>
         )}
 
         {paidBalance && <s-banner tone="success" heading="Pedido pagado completo con CoDi" />}
