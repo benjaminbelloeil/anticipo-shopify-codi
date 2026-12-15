@@ -44,7 +44,7 @@ inventario y avisa al cliente por correo.
 - `infra/`: stack de AWS CDK (Python) con Lambda, API Gateway, DynamoDB y EventBridge.
 - `backend/lambdas/`: `create_charge` (webhook de Shopify → cobro en pey), `pey_webhook` (resultado),
   `sweeper` (conciliación y vencimientos), `status`, `pay` y `admin`.
-- `backend/tests/`: 65 pruebas unitarias. Corre `python -m pytest` (no necesitan AWS ni red).
+- `backend/tests/`: 69 pruebas unitarias. Corre `python -m pytest` (no necesitan AWS ni red).
 - `shopify-app/`: app de Shopify con las extensiones de agradecimiento, cuenta del cliente y admin.
 
 ## Notas

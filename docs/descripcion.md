@@ -1,40 +1,50 @@
 # Anticipo: aparta con CoDi, paga el resto cuando esté lista
 
-Los talleres que trabajan a pedido (Talavera, alebrijes, textiles, muebles) piden un anticipo antes de empezar.
-Hoy lo cobran por transferencia, lo confirman a mano en el banco y lo anotan en una libreta. Las pasarelas de
-tarjeta cobran comisión y Shopify no maneja pagos parciales de forma nativa.
+## El problema
 
-**Anticipo** es una app de Shopify que cobra con **CoDi** usando el **API de pey**, con anticipos y cobro del
-resto. Lo probamos en una tienda real de artesanías mexicanas (anticipo-artesanias.myshopify.com).
+Las tiendas que trabajan a pedido (artesanías, muebles, ropa a la medida, pasteles, joyería) piden un anticipo
+antes de empezar. Hoy lo cobran por transferencia: el cliente manda una captura, el negocio la revisa en su banco
+y la anota a mano. Cobrar con tarjeta cuesta alrededor de 3.6% + $3 MXN + IVA por pago, y Shopify no maneja
+pagos parciales de forma nativa: o se cobra todo al comprar o se cobra fuera de la tienda.
+
+## La solución
+
+**Anticipo** es una app de Shopify que cobra con **CoDi** usando el **API de pey**: el cliente aparta su pieza con
+un anticipo y paga el resto cuando está lista, desde la app de su banco, sin tarjeta y sin comisión. El dinero
+va de banco a banco y el pedido se actualiza solo en Shopify.
+
+## Qué la hace distinta
+
+- **Anticipo + resto con CoDi.** Una etiqueta en el producto define el anticipo: `anticipo` (50%),
+  `anticipo-30pct` o `anticipo-500` (monto fijo). Sin etiqueta, se cobra el total.
+- **El resto, sin clics.** El cliente abre su pedido en su cuenta y el QR del resto ya está ahí. La tienda
+  también puede cobrarlo desde el admin, con un link público para mandar por WhatsApp.
+- **"Tu pieza".** El cliente ve el avance de su pedido: anticipo pagado, en el taller, resto pagado.
+- **Ahorro visible.** Al pagar, el cliente ve que el taller recibe el 100% y cuánto habría costado la
+  comisión con tarjeta. En la app, la tienda ve sus cobros y la comisión de tarjeta que se ahorró.
 
 ## Cómo usa el API de pey
 
-1. **Generación del Mensaje de Cobro.** Cuando el cliente termina un pedido con el método "CoDi", Shopify
-   envía el webhook `orders/create` a nuestro backend. Calculamos el anticipo con las etiquetas del producto
-   (`anticipo` = 50%, `anticipo-30pct`, `anticipo-500` = monto fijo) y creamos el cobro con pey:
-   - `POST /codi/qr`: QR que se muestra en la página de agradecimiento y en la página pública `/pay/{id}`.
-   - `POST /codi/pn`: notificación push a la app bancaria del cliente, si su celular tiene CoDi.
-   Cada cobro lleva en `metadata` nuestro `chargeId`, la tienda y el pedido.
-2. **Reacción al resultado.** pey envía `codi.qr.payment_received` / `codi.pn.payment_received`. Verificamos la
-   firma (Standard Webhooks), descartamos duplicados y, según el tipo de cobro, marcamos el pedido como pagado o
-   registramos el anticipo en Shopify. La página de agradecimiento se actualiza sola.
-3. **Conciliación.** Una Lambda programada consulta `GET /transaction/api-key` para recuperar pagos cuyo
-   webhook se perdió. También vence los cobros sin pagar: cancela el pedido y regresa el inventario.
-4. **Cobro del resto.** El cliente lo paga desde su cuenta en la tienda (bloque "Paga el resto con CoDi" en el
-   pedido), o el comercio pulsa "Cobrar resto por CoDi" en el admin. Se crea un segundo cobro (QR, push y link
-   público para WhatsApp) y, al pagarse, el pedido queda liquidado.
+1. **Mensaje de Cobro.** Al crearse un pedido con CoDi, el webhook `orders/create` llega a AWS y creamos el
+   cobro con `POST /codi/qr` (QR en pantalla) y `POST /codi/pn` (notificación a la app bancaria del cliente).
+2. **Reacción al resultado.** pey manda `codi.qr.payment_received` / `codi.pn.payment_received`. Verificamos la
+   firma (Standard Webhooks), descartamos duplicados y registramos el pago en Shopify: anticipo (Parcialmente
+   pagado) o pago completo (Pagado). La página del cliente cambia sola a "¡Pago recibido!".
+3. **Conciliación.** Una Lambda programada consulta `GET /transaction/api-key` para recuperar pagos cuyo webhook
+   se perdió, reintenta el registro en Shopify y vence los cobros sin pagar: cancela el pedido y regresa el
+   inventario.
 
-Probado con dinero real: un pago desde HSBC por QR marcó el pedido como pagado en segundos.
-
-## Por qué importa
-
-- **Sin comisión de tarjeta:** el pago va de banco a banco y llega completo al taller.
-- **Menos fricción para pedidos a la medida:** el cliente aparta con un monto chico y paga el resto cuando la
-  pieza está lista, sin transferencias manuales.
-- **Funciona en cualquier tienda Shopify:** se instala como app, con bloques en el checkout, la página de
-  agradecimiento y el pedido del admin.
+Probado con dinero real: pagos desde HSBC por QR registraron el anticipo y el resto en Shopify en segundos.
 
 ## Tecnología
 
-AWS CDK (Python): 6 Lambdas en Python 3.12, API Gateway, DynamoDB y EventBridge. Shopify app con extensiones
-(página de agradecimiento, cuenta del cliente y admin) y un tema a la medida. Código: https://github.com/benjaminbelloeil/anticipo-shopify-codi
+AWS CDK (Python): 7 Lambdas en Python 3.12, API Gateway, DynamoDB y EventBridge. App de Shopify con
+extensiones en la página de agradecimiento, la cuenta del cliente y el pedido del admin, más un tema a la
+medida. Incluye los webhooks obligatorios de privacidad de Shopify y 69 pruebas unitarias.
+
+## Para cualquier tienda en 5 minutos
+
+Instalar la app, activar el método de pago manual "CoDi" y poner la etiqueta `anticipo` a los productos hechos
+a pedido. No hay que programar nada.
+
+Código: https://github.com/benjaminbelloeil/anticipo-shopify-codi

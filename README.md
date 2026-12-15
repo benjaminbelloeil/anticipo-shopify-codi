@@ -66,18 +66,20 @@ Si el anticipo cubre todo el total, se cobra el total.
 - **AWS CDK (Python):** toda la infraestructura en `infra/`.
 - **AWS Lambda (Python 3.12, ARM64) + API Gateway REST.**
 - **Amazon DynamoDB:** cobros con TTL de 90 días después del vencimiento.
-- **Shopify:** app con Shopify CLI, extensión de agradecimiento (checkout UI), extensión del pedido (admin UI), branding de checkout y tema basado en Horizon.
+- **Shopify:** app con Shopify CLI, extensiones en la página de agradecimiento (checkout UI), la cuenta del cliente y el pedido del admin, webhooks de privacidad, branding de checkout y tema basado en Horizon.
 
 ## Rutas
 
 | Ruta | Uso |
 |---|---|
 | `POST /shopify/orders-create` | Webhook `orders/create` de Shopify (HMAC verificado) |
+| `POST /shopify/compliance` | Webhooks obligatorios de privacidad: `customers/data_request`, `customers/redact`, `shop/redact` (HMAC verificado) |
 | `POST /pey/webhook` | Webhook de pey (firma Standard Webhooks) |
 | `GET /status?order=<id>` | Estado del cobro para la página de agradecimiento |
 | `GET /pay/{id}` | Página pública de pago con QR (`?format=json` para su estado) |
 | `GET /admin/app` | Inicio de la app dentro del admin |
 | `GET /admin/charges`, `GET /admin/order?id=`, `POST /admin/balance` | API del comercio, con session token de Shopify |
+| `GET /admin/customer/order?id=`, `POST /admin/customer/balance` | API del cliente (cuenta de cliente), con session token |
 
 ## Estructura
 
@@ -97,9 +99,20 @@ docs/             Productos de demo, declaración de componentes, créditos de i
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
-python -m pytest          # 65 pruebas, sin AWS ni red
+python -m pytest          # 69 pruebas, sin AWS ni red
 cd infra && cdk synth
 ```
+
+## Instalar en tu tienda en 5 minutos
+
+1. Instala la app Anticipo CoDi en tu tienda y acepta los permisos.
+2. En **Configuración → Pagos → Métodos de pago manuales**, crea el método **CoDi**.
+3. Pon la etiqueta `anticipo` (50%), `anticipo-30pct` o `anticipo-500` a los productos hechos a pedido. Los que no la tengan se cobran completos con CoDi.
+4. Listo: el QR aparece en la página de agradecimiento y el resto se paga desde la cuenta del cliente. No hay que programar nada.
+
+## Privacidad
+
+Anticipo no guarda datos personales del cliente: por cada cobro guarda el id y el nombre del pedido, los montos, el estado y el QR de pey. El teléfono solo se usa para la notificación push y no se guarda. Los webhooks obligatorios de Shopify (`customers/data_request`, `customers/redact`, `shop/redact`) responden con firma HMAC verificada y borran los cobros cuando se pide.
 
 ## Despliegue
 
