@@ -55,7 +55,7 @@ function whatsappText(contact, charge) {
   const hola = contact.name ? `Hola ${contact.name}` : 'Hola';
   const pieza = contact.product ? `tu pieza «${contact.product}»` : 'tu pieza';
   // Sin emojis: WhatsApp de escritorio rompe los caracteres fuera del plano básico al abrir wa.me.
-  return `${hola}, ¡${pieza} ya está lista! Paga el resto (${money(charge.amount)}) con CoDi desde la app de tu banco, sin comisiones: ${charge.payUrl}`;
+  return `${hola}, ${pieza} de Anticipo Artesanías ya está lista. Paga el resto (${money(charge.amount)}) con CoDi desde la app de tu banco aquí: ${charge.payUrl}`;
 }
 
 function whatsappUrl(contact, charge) {
