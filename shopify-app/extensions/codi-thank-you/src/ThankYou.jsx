@@ -7,11 +7,16 @@ export default function extension() {
 }
 
 const POLL_MS = 3000;
-
-const BRAND_IMAGE = 'https://cdn.shopify.com/s/files/1/1023/3649/5891/t/1/assets/anticipo-cut-alebrije-miniatura-demo.webp';
+// Mismo tamaño de QR en la página de agradecimiento, la cuenta del cliente y /pay/{id}.
+const QR_SIZE = '236px';
 
 function money(amount) {
   return new Intl.NumberFormat('es-MX', {style: 'currency', currency: 'MXN'}).format(Number(amount));
+}
+
+// Comisión típica de tarjeta en México: 3.6% + $3 MXN, más IVA (estimado).
+function cardFee(amount) {
+  return (Number(amount) * 0.036 + 3) * 1.16;
 }
 
 function useCharges(apiUrl, orderId) {
@@ -47,7 +52,7 @@ function useCountdown(expiresAt) {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const left = Math.max(0, Math.floor(expiresAt - now / 1000));
+  const left = Math.max(0, Math.floor((expiresAt || 0) - now / 1000));
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 }
 
@@ -59,7 +64,13 @@ function CodiPayment() {
   if (!apiUrl || !orderId) return null;
   if (charges === null || (charges.length === 0 && polls < 20)) {
     // El webhook de Shopify puede tardar unos segundos en crear el cobro.
-    return <s-banner tone="info" heading="Preparando tu cobro CoDi…" />;
+    return (
+      <s-section heading="Paso final: paga con CoDi">
+        <s-banner tone="info" heading="Preparando tu cobro CoDi…">
+          <s-text>Tu pedido todavía no está pagado. En unos segundos aparece aquí tu código QR.</s-text>
+        </s-banner>
+      </s-section>
+    );
   }
   if (charges.length === 0) {
     // Tras ~1 minuto sin cobro: la orden se pagó con otro método.
@@ -68,79 +79,124 @@ function CodiPayment() {
 
   const current = charges.find((c) => c.status === 'PENDING') || charges[charges.length - 1];
   const deposit = charges.find((c) => c.kind === 'DEPOSIT');
-  const heading =
-    current.status === 'PAID'
-      ? '¡Pago recibido!'
-      : current.status === 'PENDING'
-        ? 'Falta un paso: paga con CoDi'
-        : 'Estado de tu pago CoDi';
+  const isDeposit = current.kind === 'DEPOSIT';
+
+  if (current.status === 'PAID') {
+    return (
+      <s-section heading="¡Pago recibido!">
+        <s-stack gap="base">
+          <PaidState charge={current} isDeposit={isDeposit} />
+          {deposit && <Tracker depositPaid balancePaid={charges.some((c) => c.kind === 'BALANCE' && c.status === 'PAID')} />}
+        </s-stack>
+      </s-section>
+    );
+  }
+  if (current.status === 'EXPIRED') {
+    return (
+      <s-section heading="Pago con CoDi">
+        <s-banner tone="critical" heading="El cobro venció. Tu pedido fue cancelado." />
+      </s-section>
+    );
+  }
+  if (current.status === 'ON_HOLD') {
+    return (
+      <s-section heading="Pago con CoDi">
+        <s-banner tone="warning" heading="Recibimos un monto distinto. La tienda revisará tu pago." />
+      </s-section>
+    );
+  }
   return (
-    <s-section heading={heading}>
+    <s-section heading={isDeposit ? 'Paso final: paga tu anticipo con CoDi' : 'Paso final: paga tu pedido con CoDi'}>
       <s-stack gap="base">
-        {deposit && <DepositSummary deposit={deposit} />}
-        <ChargeView charge={current} />
+        <s-banner tone="warning" heading="Tu pedido aún no está pagado">
+          <s-text>
+            {isDeposit
+              ? `Paga el anticipo para que el taller empiece tu pieza.${restText(current.amount)} Si no llega el pago, el pedido se cancela solo.`
+              : 'Paga ahora para confirmarlo. Si no llega el pago, el pedido se cancela solo.'}
+          </s-text>
+        </s-banner>
+        <CodiCard charge={current} label={isDeposit ? 'Anticipo a pagar hoy' : 'Total a pagar'} />
       </s-stack>
     </s-section>
   );
 }
 
-function DepositSummary({deposit}) {
-  const paid = deposit.status === 'PAID';
+function restText(paidNow) {
+  const total = Number(shopify.cost?.totalAmount?.value?.amount ?? 0);
+  const rest = total - Number(paidNow);
+  return rest > 0 ? ` El resto (${money(rest)}) se paga cuando esté lista.` : '';
+}
+
+// Tarjeta de pago CoDi: idéntica en la página de agradecimiento y en la cuenta del cliente.
+function CodiCard({charge, label}) {
+  const countdown = useCountdown(charge.expiresAt);
   return (
-    <s-text>
-      {paid
-        ? `Anticipo pagado: ${money(deposit.amount)}. El resto se cobra antes del envío.`
-        : `Anticipo a pagar hoy: ${money(deposit.amount)}. El resto se cobra antes del envío.`}
+    <s-box background="subdued" borderRadius="large" padding="large">
+      <s-stack gap="base" alignItems="center">
+        <s-stack gap="none" alignItems="center">
+          <s-text color="subdued">{label}</s-text>
+          <s-heading>{money(charge.amount)}</s-heading>
+        </s-stack>
+        {charge.qrString && (
+          <s-box background="base" borderRadius="base" padding="base" inlineSize={QR_SIZE}>
+            <s-qr-code content={charge.qrString} size="fill" accessibilityLabel="Código QR de cobro CoDi" />
+          </s-box>
+        )}
+        <s-text>Abre tu app bancaria → CoDi → escanea</s-text>
+        <s-text color="subdued">Esperando tu pago · vence en {countdown}</s-text>
+        {(charge.payUrl || charge.paymentLink) && (
+          <s-link href={charge.payUrl || charge.paymentLink} target="_blank">Abrir página de pago</s-link>
+        )}
+      </s-stack>
+    </s-box>
+  );
+}
+
+function PaidState({charge, isDeposit}) {
+  return (
+    <s-banner tone="success" heading={`Pagaste ${money(charge.amount)} con CoDi`}>
+      <s-stack gap="small-200">
+        <s-text>
+          {isDeposit
+            ? 'Tu anticipo llegó al taller y ya empiezan tu pieza. Te avisaremos cuando esté lista para pagar el resto.'
+            : 'Tu pedido está pagado. Te avisaremos por correo cuando lo enviemos.'}
+        </s-text>
+        <Savings amount={charge.amount} />
+      </s-stack>
+    </s-banner>
+  );
+}
+
+function Savings({amount}) {
+  return (
+    <s-text color="subdued">
+      El taller recibe el 100%: con tarjeta habría pagado ≈ {money(cardFee(amount))} de comisión.
     </s-text>
   );
 }
 
-function ChargeView({charge}) {
-  const countdown = useCountdown(charge.expiresAt);
-  if (charge.status === 'PAID') {
-    return (
-      <s-banner tone="success" heading={`Pagaste ${money(charge.amount)} con CoDi`}>
-        <s-text>Tu pedido ya está confirmado. Te avisaremos por correo cuando lo enviemos.</s-text>
-      </s-banner>
-    );
-  }
-  if (charge.status === 'EXPIRED') {
-    return <s-banner tone="critical" heading="El cobro venció. Tu pedido fue cancelado." />;
-  }
-  if (charge.status === 'ON_HOLD') {
-    return <s-banner tone="warning" heading="Recibimos un monto distinto. La tienda revisará tu pago." />;
-  }
+// "Tu pieza": avance del pedido con anticipo.
+function Tracker({depositPaid, balancePaid}) {
+  const steps = [
+    {label: 'Anticipo pagado', state: depositPaid ? 'done' : 'current'},
+    {label: 'En el taller', state: balancePaid ? 'done' : depositPaid ? 'current' : 'todo'},
+    {label: 'Resto pagado', state: balancePaid ? 'done' : 'todo'},
+  ];
   return (
-    <s-stack gap="base">
-      <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
-        <s-stack gap="small-200">
-          <s-text color="subdued">Pagas hoy con CoDi</s-text>
-          <s-heading>{money(charge.amount)}</s-heading>
-          <s-text>Tienes {countdown} min para pagar. Si no llega el pago, el pedido se cancela solo.</s-text>
-        </s-stack>
-        <s-box inlineSize="96px">
-          <s-image src={BRAND_IMAGE} alt="" aspectRatio="1" objectFit="contain" />
-        </s-box>
-      </s-grid>
-      {charge.qrString && (
-        <s-box border="base" borderRadius="large" padding="large-200">
-          <s-stack gap="base" alignItems="center">
-            <s-qr-code content={charge.qrString} size="fill" accessibilityLabel="Código QR de cobro CoDi" />
-            <s-text color="subdued">Escanéalo desde la app de tu banco</s-text>
+    <s-stack gap="small-200">
+      <s-text type="strong">Tu pieza</s-text>
+      <s-stack direction="inline" gap="base" alignItems="center">
+        {steps.map((s) => (
+          <s-stack key={s.label} direction="inline" gap="small-300" alignItems="center">
+            <s-icon
+              type={s.state === 'done' ? 'check-circle-filled' : s.state === 'current' ? 'clock' : 'circle'}
+              tone={s.state === 'done' ? 'success' : s.state === 'current' ? 'info' : 'neutral'}
+              size="small"
+            />
+            <s-text color={s.state === 'todo' ? 'subdued' : 'base'}>{s.label}</s-text>
           </s-stack>
-        </s-box>
-      )}
-      <s-ordered-list>
-        <s-list-item>Abre la app de tu banco y entra a CoDi.</s-list-item>
-        <s-list-item>Escanea el código y confirma el pago.</s-list-item>
-        <s-list-item>Esta página se actualiza sola cuando llegue tu pago.</s-list-item>
-      </s-ordered-list>
-      {charge.paymentLink && (
-        <s-button href={charge.paymentLink} variant="secondary">
-          Pagar con link
-        </s-button>
-      )}
-      <s-text color="subdued">Si tu celular tiene CoDi activado, también te llegó la solicitud a tu app bancaria. Pago directo de banco a banco, sin comisión.</s-text>
+        ))}
+      </s-stack>
     </s-stack>
   );
 }
