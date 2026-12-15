@@ -76,6 +76,7 @@ class AnticipoStack(Stack):
         status = fn("status")
         admin = fn("admin")
         pay = fn("pay")
+        compliance = fn("compliance")
 
         api = apigw.RestApi(
             self,
@@ -86,8 +87,10 @@ class AnticipoStack(Stack):
                 allow_origins=apigw.Cors.ALL_ORIGINS, allow_methods=["GET", "POST"],
                 allow_headers=["Authorization", "Content-Type"]),
         )
-        api.root.add_resource("shopify").add_resource("orders-create").add_method(
-            "POST", apigw.LambdaIntegration(create_charge))
+        shopify_res = api.root.add_resource("shopify")
+        shopify_res.add_resource("orders-create").add_method("POST", apigw.LambdaIntegration(create_charge))
+        # Webhooks obligatorios de privacidad (customers/data_request, customers/redact, shop/redact).
+        shopify_res.add_resource("compliance").add_method("POST", apigw.LambdaIntegration(compliance))
         api.root.add_resource("pey").add_resource("webhook").add_method(
             "POST", apigw.LambdaIntegration(pey_webhook))
         api.root.add_resource("status").add_method("GET", apigw.LambdaIntegration(status))

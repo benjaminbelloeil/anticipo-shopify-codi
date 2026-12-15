@@ -71,6 +71,21 @@ class ChargeStore:
         charges = [Charge.from_item(i) for i in items]
         return sorted(charges, key=lambda c: c.expires_at, reverse=True)[:limit]
 
+    def all_charges(self) -> List[Charge]:
+        """Todos los cobros de la tabla (para el borrado de datos de una tienda)."""
+        items, kwargs = [], {"FilterExpression": "begins_with(pk, :p)",
+                             "ExpressionAttributeValues": {":p": "CHARGE#"}}
+        while True:
+            page = self._table.scan(**kwargs)
+            items.extend(page.get("Items", []))
+            if "LastEvaluatedKey" not in page:
+                break
+            kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+        return [Charge.from_item(i) for i in items]
+
+    def delete(self, charge_id: str) -> None:
+        self._table.delete_item(Key={"pk": f"CHARGE#{charge_id}", "sk": "META"})
+
     def claim_event(self, event_id: str, ttl_days: int = 7) -> bool:
         """Registra un evento una sola vez. False si ya se había procesado."""
         from botocore.exceptions import ClientError
@@ -115,6 +130,12 @@ class MemoryStore(ChargeStore):
 
     def recent(self, limit: int = 25) -> List[Charge]:
         return sorted((self.get(k) for k in self.charges), key=lambda c: c.expires_at, reverse=True)[:limit]
+
+    def all_charges(self) -> List[Charge]:
+        return [self.get(k) for k in self.charges]
+
+    def delete(self, charge_id: str) -> None:
+        self.charges.pop(charge_id, None)
 
     def claim_event(self, event_id: str, ttl_days: int = 7) -> bool:
         if event_id in self.events:
