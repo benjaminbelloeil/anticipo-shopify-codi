@@ -86,7 +86,10 @@ function CodiPayment() {
       <s-section heading="¡Pago recibido!">
         <s-stack gap="base">
           <PaidState charge={current} isDeposit={isDeposit} />
-          {deposit && <Tracker depositPaid balancePaid={charges.some((c) => c.kind === 'BALANCE' && c.status === 'PAID')} />}
+          {deposit && (
+            <Tracker deposit={deposit} balance={[...charges].reverse().find((c) => c.kind === 'BALANCE')}
+              total={shopify.cost?.totalAmount?.value?.amount} />
+          )}
         </s-stack>
       </s-section>
     );
@@ -176,34 +179,55 @@ function Savings({amount}) {
   );
 }
 
-// "Tu pieza": avance del pedido con anticipo, con barra de progreso.
-function Tracker({depositPaid, balancePaid}) {
+// "Tu pieza": línea de tiempo vertical del pedido con anticipo.
+function Tracker({deposit, balance, total}) {
+  const depositPaid = deposit?.status === 'PAID';
+  const balancePaid = balance?.status === 'PAID';
+  const rest = balance ? Number(balance.amount) : total != null && deposit ? Number(total) - Number(deposit.amount) : null;
   const steps = [
-    {label: 'Anticipo pagado', state: depositPaid ? 'done' : 'current'},
-    {label: 'En el taller', state: balancePaid ? 'done' : depositPaid ? 'current' : 'todo'},
-    {label: 'Resto pagado', state: balancePaid ? 'done' : 'todo'},
+    {
+      title: 'Anticipo pagado',
+      detail: deposit ? `${money(deposit.amount)} con CoDi` : 'Aparta tu pieza con CoDi',
+      state: depositPaid ? 'done' : 'current',
+    },
+    {
+      title: 'En el taller',
+      detail: balancePaid ? 'Tu pieza está terminada' : 'El artesano está haciendo tu pieza',
+      state: balancePaid ? 'done' : depositPaid ? 'current' : 'todo',
+    },
+    {
+      title: 'Resto pagado',
+      detail: balancePaid
+        ? `${money(balance.amount)} con CoDi`
+        : `${rest != null && rest > 0 ? `${money(rest)} · ` : ''}Te avisaremos cuando esté lista`,
+      state: balancePaid ? 'done' : 'todo',
+    },
   ];
-  const done = steps.filter((s) => s.state === 'done').length;
   return (
-    <s-box border="base" borderRadius="large" padding="base">
-      <s-stack gap="small-200">
-        <s-grid gridTemplateColumns="1fr auto" alignItems="center">
-          <s-text type="strong">Tu pieza</s-text>
-          <s-text color="subdued">{balancePaid ? 'Lista para enviar' : 'En proceso'} · {done}/3</s-text>
-        </s-grid>
-        <s-progress value={Math.max(done, depositPaid ? 1.5 : 0.5)} max={3} accessibilityLabel={`Paso ${done} de 3`} />
-        <s-grid gridTemplateColumns="1fr 1fr 1fr" gap="small-200">
-          {steps.map((s) => (
-            <s-stack key={s.label} direction="inline" gap="small-300" alignItems="center">
-              <s-icon
-                type={s.state === 'done' ? 'check-circle-filled' : s.state === 'current' ? 'clock' : 'circle'}
-                tone={s.state === 'done' ? 'success' : s.state === 'current' ? 'info' : 'neutral'}
-                size="small"
-              />
-              <s-text color={s.state === 'todo' ? 'subdued' : 'base'}>{s.label}</s-text>
-            </s-stack>
+    <s-box border="base" borderRadius="large" padding="large">
+      <s-stack gap="base">
+        <s-heading>Tu pieza</s-heading>
+        <s-stack gap="none">
+          {steps.map((s, i) => (
+            <s-grid key={s.title} gridTemplateColumns="24px 1fr" columnGap="base">
+              <s-stack gap="none" alignItems="center">
+                <s-icon
+                  type={s.state === 'done' ? 'check-circle-filled' : s.state === 'current' ? 'clock' : 'circle'}
+                  tone={s.state === 'done' ? 'success' : s.state === 'current' ? 'info' : 'neutral'}
+                  size="base"
+                />
+                {i < steps.length - 1 && <s-box inlineSize="2px" blockSize="34px" border="base" borderRadius="max" />}
+              </s-stack>
+              <s-stack gap="none" paddingBlockEnd={i < steps.length - 1 ? 'base' : ''}>
+                <s-stack direction="inline" gap="small-200" alignItems="center">
+                  <s-text type="strong" color={s.state === 'todo' ? 'subdued' : 'base'}>{s.title}</s-text>
+                  {s.state === 'current' && <s-badge>Ahora</s-badge>}
+                </s-stack>
+                <s-text color="subdued">{s.detail}</s-text>
+              </s-stack>
+            </s-grid>
           ))}
-        </s-grid>
+        </s-stack>
       </s-stack>
     </s-box>
   );
