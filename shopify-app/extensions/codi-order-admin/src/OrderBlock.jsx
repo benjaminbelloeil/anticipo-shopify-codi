@@ -148,12 +148,22 @@ function OrderBlock() {
           </s-button>
         )}
 
-        {paidBalance && <s-banner tone="success" heading="Pedido pagado completo con CoDi" />}
+        {paidBalance && (
+          <s-banner tone="success" heading="Pedido pagado completo con CoDi">
+            <s-text>No hay saldo pendiente, así que no hay cobro que enviar por WhatsApp.</s-text>
+          </s-banner>
+        )}
 
         {canChargeBalance && (
-          <s-button variant="primary" onClick={chargeBalance} loading={busy}>
-            Cobrar resto por CoDi
-          </s-button>
+          <s-stack direction="block" gap="small-200">
+            <s-button variant="primary" onClick={chargeBalance} loading={busy}>
+              Cobrar resto por CoDi
+            </s-button>
+            <s-text color="subdued">
+              Crea el cobro del resto (QR, notificación al banco del cliente y link). Después aparece el botón
+              "Enviar por WhatsApp" con el mensaje listo.
+            </s-text>
+          </s-stack>
         )}
 
         {deposit && deposit.status !== 'PAID' && (

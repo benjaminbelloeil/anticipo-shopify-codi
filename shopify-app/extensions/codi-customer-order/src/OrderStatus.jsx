@@ -120,7 +120,7 @@ function BalanceCard() {
             <s-stack gap="small-200">
               <s-text>Tu pedido está pagado. Te avisaremos cuando enviemos tu pieza.</s-text>
               <s-text color="subdued">
-                El taller recibe el 100%: con tarjeta habría pagado ≈ {money(cardFee(Number(deposit.amount) + Number(balance.amount)))} de comisión.
+                Pago directo de banco a banco: el taller recibe el 100%. Con tarjeta, tus pagos habrían costado ≈ {money(cardFee(deposit.amount) + cardFee(balance.amount))} en comisiones.
               </s-text>
             </s-stack>
           </s-banner>
@@ -177,6 +177,7 @@ function CodiCard({charge, label}) {
         )}
         <s-text>Abre tu app bancaria → CoDi → escanea</s-text>
         <s-text color="subdued">Esperando tu pago · vence en {countdown}</s-text>
+        <s-text color="subdued">Si tu celular tiene CoDi, también te llegó la solicitud a la app de tu banco: puedes aceptarla ahí.</s-text>
         {(charge.payUrl || charge.paymentLink) && (
           <s-link href={charge.payUrl || charge.paymentLink} target="_blank">Abrir página de pago</s-link>
         )}
@@ -185,28 +186,35 @@ function CodiCard({charge, label}) {
   );
 }
 
-// "Tu pieza": avance del pedido con anticipo.
+// "Tu pieza": avance del pedido con anticipo, con barra de progreso.
 function Tracker({depositPaid, balancePaid}) {
   const steps = [
     {label: 'Anticipo pagado', state: depositPaid ? 'done' : 'current'},
     {label: 'En el taller', state: balancePaid ? 'done' : depositPaid ? 'current' : 'todo'},
     {label: 'Resto pagado', state: balancePaid ? 'done' : 'todo'},
   ];
+  const done = steps.filter((s) => s.state === 'done').length;
   return (
-    <s-stack gap="small-200">
-      <s-text type="strong">Tu pieza</s-text>
-      <s-stack direction="inline" gap="base" alignItems="center">
-        {steps.map((s) => (
-          <s-stack key={s.label} direction="inline" gap="small-300" alignItems="center">
-            <s-icon
-              type={s.state === 'done' ? 'check-circle-filled' : s.state === 'current' ? 'clock' : 'circle'}
-              tone={s.state === 'done' ? 'success' : s.state === 'current' ? 'info' : 'neutral'}
-              size="small"
-            />
-            <s-text color={s.state === 'todo' ? 'subdued' : 'base'}>{s.label}</s-text>
-          </s-stack>
-        ))}
+    <s-box border="base" borderRadius="large" padding="base">
+      <s-stack gap="small-200">
+        <s-grid gridTemplateColumns="1fr auto" alignItems="center">
+          <s-text type="strong">Tu pieza</s-text>
+          <s-text color="subdued">{balancePaid ? 'Lista para enviar' : 'En proceso'} · {done}/3</s-text>
+        </s-grid>
+        <s-progress value={Math.max(done, depositPaid ? 1.5 : 0.5)} max={3} accessibilityLabel={`Paso ${done} de 3`} />
+        <s-grid gridTemplateColumns="1fr 1fr 1fr" gap="small-200">
+          {steps.map((s) => (
+            <s-stack key={s.label} direction="inline" gap="small-300" alignItems="center">
+              <s-icon
+                type={s.state === 'done' ? 'check-circle-filled' : s.state === 'current' ? 'clock' : 'circle'}
+                tone={s.state === 'done' ? 'success' : s.state === 'current' ? 'info' : 'neutral'}
+                size="small"
+              />
+              <s-text color={s.state === 'todo' ? 'subdued' : 'base'}>{s.label}</s-text>
+            </s-stack>
+          ))}
+        </s-grid>
       </s-stack>
-    </s-stack>
+    </s-box>
   );
 }
