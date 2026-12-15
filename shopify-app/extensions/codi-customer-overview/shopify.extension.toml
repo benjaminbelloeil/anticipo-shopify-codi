@@ -1,0 +1,19 @@
+api_version = "2026-10"
+
+[[extensions]]
+type = "ui_extension"
+name = "Tus piezas con CoDi"
+handle = "codi-customer-overview"
+uid = "b8e74b0f-c074-4666-a6ef-a2860d33839a"
+
+[[extensions.targeting]]
+target = "customer-account.order-index.block.render"
+module = "./src/OrderIndex.jsx"
+
+[[extensions.targeting]]
+target = "customer-account.profile.block.render"
+module = "./src/Profile.jsx"
+
+[extensions.capabilities]
+network_access = true
+api_access = true
